@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
+import { TreeTraversalWalkthrough } from '../components/organisms/TreeTraversalWalkthrough'
+import type { Components } from 'react-markdown'
 import { BSTInsertionWalkthrough } from '../components/organisms/BSTInsertionWalkthrough'
 import { ArrowLeft } from 'lucide-react'
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
@@ -9,6 +11,27 @@ import type { Article } from '../data/articles'
 import { CategoryBadge } from '../components/atoms/CategoryBadge'
 import { ChapterNavigation } from '../components/organisms/ChapterNavigation'
 import { ArticleMetadata } from '../components/molecules/ArticleMetadata'
+
+const articleComponents: Components = {
+  p({ node, children }) {
+    const child = node?.children.length === 1 ? node.children[0] : undefined
+    if (
+      child?.type === 'element' &&
+      child.tagName === 'a' &&
+      child.properties.href === '#preorder-traversal-walkthrough'
+    ) {
+      return <TreeTraversalWalkthrough order="preorder" />
+    }
+    if (
+      child?.type === 'element' &&
+      child.tagName === 'a' &&
+      child.properties.href === '#postorder-traversal-walkthrough'
+    ) {
+      return <TreeTraversalWalkthrough order="postorder" />
+    }
+    return <p>{children}</p>
+  },
+}
 
 /** Resolve public images relative to the deployment base, preserving Markdown URL safety. */
 function resolveArticleUrl(url: string) {
@@ -129,6 +152,7 @@ export function ArticlePage({
             <ReactMarkdown
               remarkPlugins={[remarkGfm, articleHeadingAnchors]}
               urlTransform={resolveArticleUrl}
+              components={articleComponents}
             >
               {article.body}
             </ReactMarkdown>
