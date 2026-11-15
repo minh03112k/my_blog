@@ -1,37 +1,37 @@
 header {
-  height: 86px;
-  border-bottom: 1px solid var(--line);
+  height: 5.375rem;
+  border-bottom: 0.0625rem solid var(--line);
   background: var(--surface);
 }
 
 .header-inner {
-  max-width: 1120px;
+  max-width: 70rem;
   margin: auto;
   height: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 24px;
+  padding: 0 1.5rem;
 }
 
 .brand {
   display: flex;
   align-items: center;
   font-family: Manrope, sans-serif;
-  font-size: 24px;
+  font-size: 1.5rem;
   font-weight: 800;
-  letter-spacing: -1px;
+  letter-spacing: -0.0625rem;
 }
 
 .brand-icon {
-  width: 35px;
-  height: 35px;
+  width: 2.1875rem;
+  height: 2.1875rem;
   display: grid;
   place-items: center;
   background: var(--soft);
   color: var(--violet);
-  border-radius: 10px;
-  margin-right: 10px;
+  border-radius: 0.625rem;
+  margin-right: 0.625rem;
 }
 
 .brand-light {
@@ -45,8 +45,8 @@ header {
 .header-inner nav {
   display: flex;
   align-items: center;
-  gap: 32px;
-  font-size: 14px;
+  gap: 2rem;
+  font-size: 0.875rem;
   color: var(--muted);
   height: 100%;
 }
@@ -69,6 +69,6 @@ header {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 2px;
+  height: 0.125rem;
   background: var(--violet);
 }

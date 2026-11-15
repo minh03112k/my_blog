@@ -26,10 +26,10 @@ export function ArticleNotebook({
 }) {
   return (
     <section
-      className="mx-auto max-w-[860px] pt-12 pb-16 sm:pt-16"
+      className="mx-auto max-w-[53.75rem] pt-12 pb-16 sm:pt-16"
       aria-labelledby="article-heading"
     >
-      <div className="mb-9 max-w-[600px]">
+      <div className="mb-9 max-w-[37.5rem]">
         <h1
           id="article-heading"
           className="font-[Manrope] text-4xl font-semibold tracking-tight sm:text-5xl"

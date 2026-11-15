@@ -5,7 +5,7 @@ import { CategoryBadge } from '../atoms/CategoryBadge'
 /** Text-first article preview with publication metadata and a title link. */
 export function ArticleCard({ article }: { readonly article: Article }) {
   return (
-    <article className="article-row grid gap-3 py-8 sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-8 sm:py-9">
+    <article className="article-row grid gap-3 py-8 sm:grid-cols-[8.25rem_minmax(0,1fr)] sm:gap-8 sm:py-9">
       <div className="flex items-center gap-3 text-xs text-(--muted) sm:flex-col sm:items-start sm:gap-2 sm:pt-1.5">
         <time dateTime={article.date}>
           {new Date(`${article.date}T00:00:00`).toLocaleDateString('en-US', {

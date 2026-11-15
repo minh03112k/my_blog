@@ -23,8 +23,11 @@ export function ChapterNavigation({
       if (!menu || menu.clientHeight === 0) return
       const selected = menu.querySelector<HTMLElement>('a[aria-current]')
       if (!selected) return
+      const rootFontSize = Number.parseFloat(
+        getComputedStyle(document.documentElement).fontSize,
+      )
       // Leave enough space below the final item to align it at the top too.
-      menu.style.paddingBottom = `${Math.max(0, menu.clientHeight - selected.offsetHeight)}px`
+      menu.style.paddingBottom = `${Math.max(0, menu.clientHeight - selected.offsetHeight) / rootFontSize}rem`
       menu.scrollTop +=
         selected.getBoundingClientRect().top - menu.getBoundingClientRect().top
     }
@@ -86,7 +89,8 @@ export function ChapterNavigation({
       )
     )
   }
-  function renderChapter(chapter: Article) {
+  function renderChapter(chapter: Article, depth: number) {
+    const Heading = (['h2', 'h3', 'h4', 'h5', 'h6'] as const)[depth] ?? 'h6'
     const children = chapters.filter(
       (candidate) => candidate.chapter?.parent === chapter.slug,
     )
@@ -96,21 +100,25 @@ export function ChapterNavigation({
           className="chapter-branch"
           open={containsCurrentChapter(chapter)}
         >
-          <summary>
-            <Link
-              className="chapter-title-link"
-              to={`/article/${chapter.slug}`}
-              aria-current={
-                chapter.slug === currentSlug && !activeSection
-                  ? 'page'
-                  : undefined
-              }
-            >
-              {chapter.title}
-            </Link>
+          <summary aria-label={chapter.title}>
+            <Heading className="chapter-title">
+              <Link
+                className="chapter-title-link"
+                to={`/article/${chapter.slug}`}
+                aria-current={
+                  chapter.slug === currentSlug && !activeSection
+                    ? 'page'
+                    : undefined
+                }
+              >
+                {chapter.title}
+              </Link>
+            </Heading>
           </summary>
           {renderHeadings(chapter)}
-          {children.length > 0 ? <ul>{children.map(renderChapter)}</ul> : null}
+          {children.length > 0 ? (
+            <ul>{children.map((child) => renderChapter(child, depth + 1))}</ul>
+          ) : null}
         </details>
       </li>
     )
@@ -137,7 +145,7 @@ export function ChapterNavigation({
                   chapter.chapter?.section === section &&
                   chapter.chapter?.parent === topic.slug,
               )
-              .map(renderChapter)}
+              .map((chapter) => renderChapter(chapter, 0))}
           </ul>
         </div>
       ))}

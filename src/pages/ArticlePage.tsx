@@ -109,7 +109,9 @@ export function ArticlePage({
           />
         </aside>
       ) : null}
-      <article className="reader">
+      <article
+        className={parent?.chapter ? 'reader reader-subchapter' : 'reader'}
+      >
         {topic ? (
           <details className="chapter-disclosure">
             <summary>Chapters</summary>

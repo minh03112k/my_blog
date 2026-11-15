@@ -1,15 +1,15 @@
 .metadata {
   display: flex;
-  gap: 9px;
+  gap: 0.5625rem;
   align-items: center;
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--muted);
-  margin-top: 20px;
+  margin-top: 1.25rem;
 }
 
 .meta-dot {
-  height: 3px;
-  width: 3px;
+  height: 0.1875rem;
+  width: 0.1875rem;
   background: #b7b5c0;
   border-radius: 50%;
 }
