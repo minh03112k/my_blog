@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 import { TreeTraversalWalkthrough } from '../components/organisms/TreeTraversalWalkthrough'
 import type { Components } from 'react-markdown'
@@ -12,9 +12,26 @@ import { CategoryBadge } from '../components/atoms/CategoryBadge'
 import { ChapterNavigation } from '../components/organisms/ChapterNavigation'
 import { ArticleMetadata } from '../components/molecules/ArticleMetadata'
 
+const RedBlackTreeWalkthrough = lazy(() =>
+  import('../components/organisms/RedBlackTreeWalkthrough').then((module) => ({
+    default: module.RedBlackTreeWalkthrough,
+  })),
+)
+
 const articleComponents: Components = {
   p({ node, children }) {
     const child = node?.children.length === 1 ? node.children[0] : undefined
+    if (
+      child?.type === 'element' &&
+      child.tagName === 'a' &&
+      child.properties.href === '#red-black-tree-walkthrough'
+    ) {
+      return (
+        <Suspense fallback={<p>Loading interactive tree…</p>}>
+          <RedBlackTreeWalkthrough />
+        </Suspense>
+      )
+    }
     if (
       child?.type === 'element' &&
       child.tagName === 'a' &&
