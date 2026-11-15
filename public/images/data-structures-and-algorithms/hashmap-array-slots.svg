@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="290" viewBox="0 0 920 290" role="img" aria-labelledby="title description">
+  <title id="title">Hashing cat to array slot 2</title>
+  <desc id="description">The character codes of cat, 99, 97, and 116, sum to 312. 312 modulo 10 is 2. A ten-slot array is indexed from 0 to 9, with slot 2 highlighted. All slots still contain None because key_to_index only calculates an index.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#b59aef" />
+    </marker>
+  </defs>
+  <rect width="920" height="290" rx="12" fill="#181820" />
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="20" fill="#ededf4">
+    <text x="36" y="36" font-size="18" fill="#a3a3b6">HashMap(10)</text>
+    <text x="60" y="84" fill="#b59aef">"cat"</text>
+    <path d="M 134 77 H 174" fill="none" stroke="#b59aef" stroke-width="2" marker-end="url(#arrow)" />
+    <text x="194" y="84">99 + 97 + 116 = 312</text>
+    <path d="M 466 77 H 510" fill="none" stroke="#b59aef" stroke-width="2" marker-end="url(#arrow)" />
+    <text x="534" y="84" fill="#b59aef">312 % 10 = 2</text>
+    <path d="M 684 98 V 118 H 260 V 140" fill="none" stroke="#b59aef" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+    <text x="48" y="160" font-size="14" text-anchor="end" fill="#a3a3b6">index</text>
+    <g text-anchor="middle" fill="#a3a3b6">
+      <text x="100" y="160">0</text>
+      <text x="180" y="160">1</text>
+      <text x="260" y="160" fill="#b59aef" font-weight="700">2</text>
+      <text x="340" y="160">3</text>
+      <text x="420" y="160">4</text>
+      <text x="500" y="160">5</text>
+      <text x="580" y="160">6</text>
+      <text x="660" y="160">7</text>
+      <text x="740" y="160">8</text>
+      <text x="820" y="160">9</text>
+    </g>
+    <rect x="60" y="174" width="800" height="70" rx="6" fill="#20202b" stroke="#5f5f73" />
+    <path d="M 140 174 V 244 M 220 174 V 244 M 300 174 V 244 M 380 174 V 244 M 460 174 V 244 M 540 174 V 244 M 620 174 V 244 M 700 174 V 244 M 780 174 V 244" fill="none" stroke="#5f5f73" />
+    <rect x="220" y="174" width="80" height="70" fill="#352b49" stroke="#b59aef" stroke-width="3" />
+    <g text-anchor="middle" font-size="18">
+      <text x="100" y="216">None</text>
+      <text x="180" y="216">None</text>
+      <text x="260" y="216" fill="#d3bfff" font-weight="700">None</text>
+      <text x="340" y="216">None</text>
+      <text x="420" y="216">None</text>
+      <text x="500" y="216">None</text>
+      <text x="580" y="216">None</text>
+      <text x="660" y="216">None</text>
+      <text x="740" y="216">None</text>
+      <text x="820" y="216">None</text>
+    </g>
+    <text x="260" y="274" text-anchor="middle" font-size="16" fill="#b59aef">selected slot</text>
+  </g>
+</svg>

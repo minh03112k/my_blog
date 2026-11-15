@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="360" viewBox="0 0 900 360" role="img" aria-labelledby="title description">
+  <title id="title">Illustrative insertion at array slot 3</title>
+  <desc id="description">A five-slot array indexed 0 through 4. Slot 3 stores the pair ("alice", value); all other slots contain None. This layout is illustrative: the chapter's character-sum hash function maps alice to slot 0 in a five-slot array.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#b59aef" />
+    </marker>
+  </defs>
+  <rect width="900" height="360" rx="12" fill="#181820" />
+  <g font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="20" fill="#ededf4">
+    <text x="36" y="36" font-size="18" fill="#a3a3b6">Illustrative layout · 5 slots</text>
+    <text x="60" y="88" fill="#b59aef">("alice", value)</text>
+    <text x="328" y="88" font-size="18" fill="#a3a3b6">storage_index = 3 (illustrative)</text>
+    <path d="M 240 104 V 122 H 606 V 140" fill="none" stroke="#b59aef" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)" />
+    <text x="48" y="160" font-size="14" text-anchor="end" fill="#a3a3b6">index</text>
+    <g text-anchor="middle" fill="#a3a3b6">
+      <text x="138" y="160">0</text>
+      <text x="294" y="160">1</text>
+      <text x="450" y="160">2</text>
+      <text x="606" y="160" fill="#b59aef" font-weight="700">3</text>
+      <text x="762" y="160">4</text>
+    </g>
+    <rect x="60" y="180" width="780" height="92" rx="6" fill="#20202b" stroke="#5f5f73" />
+    <path d="M 216 180 V 272 M 372 180 V 272 M 528 180 V 272 M 684 180 V 272" fill="none" stroke="#5f5f73" />
+    <rect x="528" y="180" width="156" height="92" fill="#352b49" stroke="#b59aef" stroke-width="3" />
+    <g text-anchor="middle">
+      <text x="138" y="234">None</text>
+      <text x="294" y="234">None</text>
+      <text x="450" y="234">None</text>
+      <text x="606" y="220" fill="#d3bfff" font-weight="700">("alice",</text>
+      <text x="606" y="246" fill="#d3bfff" font-weight="700">value)</text>
+      <text x="762" y="234">None</text>
+    </g>
+    <text x="606" y="300" text-anchor="middle" font-size="16" fill="#b59aef">stored pair</text>
+    <text x="60" y="338" font-size="17" fill="#a3a3b6">With key_to_index above: "alice" → 510 % 5 = 0</text>
+  </g>
+</svg>
