@@ -20,14 +20,21 @@ const articleComponents: Components = {
       child.tagName === 'a' &&
       child.properties.href === '#preorder-traversal-walkthrough'
     ) {
-      return <TreeTraversalWalkthrough order="preorder" />
+      return <TreeTraversalWalkthrough key="preorder" order="preorder" />
     }
     if (
       child?.type === 'element' &&
       child.tagName === 'a' &&
       child.properties.href === '#postorder-traversal-walkthrough'
     ) {
-      return <TreeTraversalWalkthrough order="postorder" />
+      return <TreeTraversalWalkthrough key="postorder" order="postorder" />
+    }
+    if (
+      child?.type === 'element' &&
+      child.tagName === 'a' &&
+      child.properties.href === '#inorder-traversal-walkthrough'
+    ) {
+      return <TreeTraversalWalkthrough key="inorder" order="inorder" />
     }
     return <p>{children}</p>
   },

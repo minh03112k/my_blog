@@ -13,7 +13,7 @@ const nodes = [
   { val: 12, x: 475, y: 275, parent: 10 },
 ] as const
 type TraversalNode = (typeof nodes)[number]
-type TraversalOrder = 'preorder' | 'postorder'
+type TraversalOrder = 'preorder' | 'inorder' | 'postorder'
 type TraversalEvent = {
   readonly node: TraversalNode
   readonly phase: 'enter' | 'append'
@@ -24,13 +24,16 @@ function buildTraversalEvents(
 ): readonly TraversalEvent[] {
   const events: TraversalEvent[] = []
   function traverse(node: TraversalNode) {
-    events.push({ node, phase: order === 'postorder' ? 'enter' : 'append' })
-    // Children are declared from left to right in the diagram's node list.
-    for (const child of nodes.filter(
-      (candidate) => candidate.parent === node.val,
-    )) {
-      traverse(child)
-    }
+    events.push({ node, phase: order === 'preorder' ? 'append' : 'enter' })
+    const left = nodes.find(
+      (candidate) => candidate.parent === node.val && candidate.val < node.val,
+    )
+    const right = nodes.find(
+      (candidate) => candidate.parent === node.val && candidate.val > node.val,
+    )
+    if (left) traverse(left)
+    if (order === 'inorder') events.push({ node, phase: 'append' })
+    if (right) traverse(right)
     if (order === 'postorder') events.push({ node, phase: 'append' })
   }
   traverse(nodes[0])
@@ -38,6 +41,12 @@ function buildTraversalEvents(
 }
 
 const traversals = {
+  inorder: {
+    title: 'Inorder',
+    start: 'Start at the root, but visit the left subtree before appending.',
+    summary: 'Inorder is left subtree, current, right subtree.',
+    events: buildTraversalEvents('inorder'),
+  },
   preorder: {
     title: 'Preorder',
     start: 'Start at the root and append each node before its children.',
@@ -157,10 +166,10 @@ export function TreeTraversalWalkthrough({
           {step === 0
             ? traversal.start
             : current
-              ? order === 'postorder'
+              ? order !== 'preorder'
                 ? currentEvent?.phase === 'enter'
-                  ? `${current.val} is current, but postorder waits before appending it.`
-                  : `Append ${current.val} after its children are done.`
+                  ? `${current.val} is current. ${order === 'inorder' ? 'Visit its left subtree before appending it.' : 'Visit its children before appending it.'}`
+                  : `Append ${current.val} after ${order === 'inorder' ? 'its left subtree is' : 'its children are'} done.`
                 : `Append ${current.val}.`
               : 'Traversal complete.'}
         </p>

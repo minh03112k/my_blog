@@ -27,3 +27,7 @@ Would be visited in this order:
 ### Postorder Traversal
 
 [Watch a recursive traversal visit each node and build the output list.](#postorder-traversal-walkthrough)
+
+## Compare traversal orders
+
+See [Comparing the three traversals](#/article/comparing-tree-traversals) for their visit orders, outputs on this tree, use cases, and complexity.

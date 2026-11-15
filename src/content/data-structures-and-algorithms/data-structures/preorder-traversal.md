@@ -29,3 +29,7 @@ Would be traversed in this order:
 [Watch a recursive traversal visit each node and build the output list.](#preorder-traversal-walkthrough)
 
 Sometimes it's useful (albeit a bit slow) to iterate over *all* the nodes in the tree. In the case of LockedIn, we've been asked to build a way to create a backup of our database indexes - this traversal will allow us to save all the data in the tree to a file.
+
+## Compare traversal orders
+
+See [Comparing the three traversals](#/article/comparing-tree-traversals) for their visit orders, outputs on this tree, use cases, and complexity.
