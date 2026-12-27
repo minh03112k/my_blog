@@ -1,23 +1,57 @@
 {
   "slug": "streaming-csv-imports",
-  "title": "How to import a 50 GB CSV in Node.js",
-  "description": "Keep a slow database from filling memory, validate each record and restart from the last committed batch.",
+  "title": "Import a 50 GB CSV with 512 MB of memory",
+  "description": "Node.js and TypeScript interview · Review a failing importer, estimate the backlog and explain how a restart avoids lost rows.",
   "category": "Backend & Data",
   "tags": [
     "Node.js",
     "TypeScript",
     "Streams",
-    "ETL"
+    "ETL",
+    "Interview preparation"
   ],
   "date": "2026-12-28",
   "kind": "article",
   "chapter": {
     "parent": "backend-in-practice",
     "order": 5,
-    "section": "Processing registrations"
+    "section": "Node.js, TypeScript and data pipelines"
   }
 }
 ---
+
+## Your 90-second answer
+
+> Your Node.js importer has 512 MB of memory. It streams a 50 GB CSV and still crashes. The parser produces 8,000 rows per second and the database writes 2,000. What is going wrong, and how would you fix it?
+
+Estimate the queue after a minute. Explain how you would limit memory, validate a row and resume the job after a failed write.
+
+[If both rates hold, we queue 6,000 rows per second, or 360,000 in a minute. To estimate bytes, I'd need the memory each queued row and pending write holds. I'd check how many writes are in flight. An async data listener can keep starting writes while earlier ones wait. I'd consume parsed records with an async iterator and await a bounded batch before requesting more. I'd budget for stream buffers, cap record size, measure peak process memory and tune the batch under the 512 MB limit. I'd validate each record at runtime and commit valid rows, rejected records and the checkpoint together. On restart I'd resume from that checkpoint for the same file version.](#check-answer)
+
+## Interview follow-ups
+
+### Check the input types
+
+A teammate replaces the runtime validator with a TypeScript assertion. The CSV contains an empty `visits` field and an ID of `007`. What could go wrong?
+
+[A type assertion doesn't inspect runtime data. Converting the blank field with Number gives zero, which invents an answer. Converting the ID to a number loses the leading zeros. I'd keep the ID as text, validate visits before conversion and record the invalid row with a reason.](#check-answer)
+
+### Try parallel batches
+
+Two batches run concurrently. Records 501 through 1,000 commit first. Records 1 through 500 fail. What is the highest safe checkpoint if we resume by skipping everything up to that number?
+
+[Keep the checkpoint at zero. A single checkpoint can only cover an unbroken sequence of committed records. Retry with idempotent writes or track completed batches separately until the gap closes.](#check-answer)
+
+## Score your answer out of four
+
+- I calculated the backlog in rows and explained why the byte count is still unknown.
+- I identified how the consumer slows the producer.
+- I accounted for large records, buffers and pending writes in the memory budget.
+- I could restart after a failure without skipping an uncommitted batch.
+
+**Try again in 30 seconds.** Name the measurements you would collect before increasing the batch size from 500 to 5,000.
+
+## Worked example
 
 A registration platform sends a 50 GB export. The importer reads it as a stream, yet the process still runs out of memory. In the minutes before it crashes, the database writes 2,000 rows per second while the parser produces 8,000.
 
@@ -92,9 +126,3 @@ At most one batch is writing here. A file with 501 records makes two commits. Th
 For a real import, associate that checkpoint with a file version. A record number is only meaningful for the same input in the same order. A quoted field can span several lines, so resume at a parsed record boundary. Use a stable source ID to prevent duplicate registrations on retries and a file ID plus record number to identify rejected rows.
 
 This is **ETL**. We extract the CSV, transform and check the fields, then load the result. A warehouse might load raw records into a staging table first and transform them there. That changes the order to **ELT** and gives the team a stored input it can process again.
-
-## Try parallel batches
-
-Two batches run concurrently. Records 501 through 1,000 commit first. Records 1 through 500 fail. What is the highest safe checkpoint if we resume by skipping everything up to that number?
-
-[Keep the checkpoint at zero. A single checkpoint can only cover an unbroken sequence of committed records. Retry with idempotent writes or track completed batches separately until the gap closes.](#check-answer)

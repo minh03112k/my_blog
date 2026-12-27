@@ -1,22 +1,56 @@
 {
   "slug": "mongodb-or-postgresql",
-  "title": "MongoDB or PostgreSQL for a form builder?",
-  "description": "Choose what to embed, what to reference and how to keep an old answer meaningful after a form changes.",
+  "title": "Choose MongoDB or PostgreSQL for a form builder",
+  "description": "Data modeling interview · Commit to a database, sketch the records and explain what would change your choice.",
   "category": "Backend & Data",
   "tags": [
     "MongoDB",
     "PostgreSQL",
-    "Data modeling"
+    "Data modeling",
+    "Interview preparation"
   ],
   "date": "2026-12-28",
   "kind": "article",
   "chapter": {
     "parent": "backend-in-practice",
     "order": 3,
-    "section": "Designing a registration service"
+    "section": "System design and databases"
   }
 }
 ---
+
+## Your 90-second answer
+
+> Organizers design their own forms. Questions can change after people submit answers. We need fast form loads and a list of recent responses for each version. Which database would you choose?
+
+Pick one database under a stated assumption. Describe one read, one write and one requirement that would lead you to reconsider.
+
+[I'd ask whether most requests load one complete form or combine responses with ticket and attendee records. Assuming we usually load one form, I'd start with MongoDB. I'd embed the bounded list of questions in an immutable version document. Each submission would reference that version so old answers keep their meaning. I'd keep submissions in a separate collection because they grow independently. For the latest responses to one version, I'd index the version ID, submission time and a tie breaker. If cross-workshop reporting dominates and we already run PostgreSQL for tickets, I'd favor PostgreSQL with foreign keys and JSONB.](#check-answer)
+
+## Interview follow-ups
+
+### Change the inbox query
+
+You indexed responses by version. Now the organizer wants the newest 20 responses across all versions of one form. What changes?
+
+[An index starting with version ID groups results by version. I'd store a stable form ID on each response as well. The server would derive it from the validated version. I'd index form ID followed by descending submission time and response ID, then check the query plan. Existing responses would need the new field populated before switching the inbox.](#check-answer)
+
+### Test the model with an edit
+
+A visitor loads version 3 and enters 4 for the number of workshops attended. Before they submit, the organizer publishes version 4 asking how many guests they will bring. The product accepts responses to older versions for ten minutes. Which version should the server use?
+
+[Validate against version 3 and store its ID if the grace period still applies. Otherwise ask the visitor to reload. Treating the response as version 4 could turn an attendance history into a guest count.](#check-answer)
+
+## Score your answer out of four
+
+- I chose a database and stated the workload behind that choice.
+- I separated the bounded question list from the growing response history.
+- I preserved the question each attendee actually answered.
+- I matched the index order to a specific filter and sort.
+
+**Try again in 30 seconds.** Make the strongest case for the other database using the same product requirements.
+
+## Worked example
 
 An attendee answered "4" on Monday. On Tuesday the organizer changes the question from "How many workshops have you attended?" to "How many guests are you bringing?" By Friday the catering report counts four extra guests.
 
@@ -101,9 +135,3 @@ CREATE TABLE responses (
 The [jsonb columns](https://www.postgresql.org/docs/current/datatype-json.html) keep the variable parts flexible. If every report groups by session, we could give session its own typed column and index. A database that already runs the ticketing system may be enough for the whole product.
 
 In either design the server must load the submitted version, confirm it belongs to the form and check each answer against that version's rules. A foreign key alone can't tell whether "Evening" is a valid option. Keep old versions readable for as long as their responses matter.
-
-## Test the model with an edit
-
-A visitor loads version 3, then the organizer publishes version 4 before the visitor submits. The product accepts responses to older versions for ten minutes. Which version should the server use?
-
-[Validate against version 3 and store its ID if the grace period still applies. Otherwise ask the visitor to reload. Treating the response as version 4 could turn an attendance history into a guest count.](#check-answer)

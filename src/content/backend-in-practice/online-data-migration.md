@@ -1,22 +1,56 @@
 {
   "slug": "online-data-migration",
-  "title": "How to move a live database without losing signups",
-  "description": "Pair a snapshot with a change stream, test a retry and decide when the new database can accept writes.",
+  "title": "Migrate 100 million records while writes continue",
+  "description": "Migration interview · Explain how to keep a database copy current, prove it is correct and recover after cutover.",
   "category": "Backend & Data",
   "tags": [
     "Data migration",
     "CDC",
-    "PostgreSQL"
+    "PostgreSQL",
+    "Interview preparation"
   ],
   "date": "2026-12-28",
   "kind": "article",
   "chapter": {
     "parent": "backend-in-practice",
     "order": 6,
-    "section": "Processing registrations"
+    "section": "Node.js, TypeScript and data pipelines"
   }
 }
 ---
+
+## Your 90-second answer
+
+> Move 100 million workshop registrations to a new database while people keep signing up. We can pause writes briefly at the end. How would you prevent lost updates and decide when to switch?
+
+Draw a timeline with one update during the copy. Tell the interviewer which database accepts writes at each point and when you would stop the migration.
+
+[I'd first agree on the maximum write pause and how we'd recover changes if we had to switch back. I'd pair a consistent snapshot with a change stream position and keep the source as the only application writer. While I copy the snapshot in batches, I'd retain later changes. Then I'd replay them in order and commit each source transaction together with its replay position on the target. On restart I can skip positions already applied. Before switching, I'd pause writers, drain transactions and catch up to the final source position. I'd compare IDs, session assignments and cancellations at that point. If checks fail, I'd reopen the source. Otherwise I'd switch traffic and verify a fresh signup.](#check-answer)
+
+## Interview follow-ups
+
+### Estimate time to catch up
+
+The copy is complete. We have 900,000 changes waiting. The source adds 3,000 changes per second and replay handles 4,000. Can we switch in ten minutes if the write pause is limited to 30 seconds?
+
+[With steady rates the backlog shrinks by 1,000 per second. It takes 900 seconds, or 15 minutes, to catch up while writes continue. Even after ten minutes we still have 300,000 changes. Pausing writes then would take 75 seconds just to replay them. I'd delay the switch or increase measured replay capacity and reserve time for verification.](#check-answer)
+
+### Rehearse the first minute after cutover
+
+A signup succeeds on the new database. One minute later the application starts returning errors. Can you point traffic straight back to the old database?
+
+[The old copy lacks that signup. Pause writes and account for every change since the switch. Use a tested reverse synchronization path and verify it before switching back, or repair the new system while it remains authoritative.](#check-answer)
+
+## Score your answer out of four
+
+- I paired the snapshot with a stream position so updates during the copy are covered.
+- I explained how the target saves progress with each update.
+- I gave a measurable reason to delay cutover.
+- I explained what happens to new writes if we need to switch back.
+
+**Try again in 30 seconds.** Explain why equal row counts and zero replay lag can still leave an attendee in the wrong session.
+
+## Worked example
 
 At 09:00 the team starts copying 100 million registrations. At 09:03 an attendee changes from the morning workshop to the evening one. The copy finishes at 11:00. Both databases now contain exactly 100 million rows. The new one still sends the attendee to the wrong room.
 
@@ -70,9 +104,3 @@ In this design we accept a brief pause in submissions.
 3. Wait for the target to apply through that position, then run the final comparisons.
 
 If a check fails, keep the old database authoritative and resume there. Once the checks pass, direct reads and writes to the target and reopen submissions. Verify a new signup, an edit and a cancellation. Keep the old writer disabled so the two copies can't diverge through independent updates.
-
-## Rehearse the first minute after cutover
-
-A signup succeeds on the new database. One minute later the application starts returning errors. Can you point traffic straight back to the old database?
-
-[The old copy lacks that signup. Pause writes and account for every change since the switch. Use a tested reverse synchronization path and verify it before switching back, or repair the new system while it remains authoritative.](#check-answer)

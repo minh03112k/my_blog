@@ -100,9 +100,9 @@ Atoms are UI primitives. Molecules compose primitives into reusable controls and
 
 The homepage uses a text-first, single-column article index. Titles, summaries, dates, and categories replace cover previews. The index and its controls use Tailwind utilities; Markdown reading styles remain in `styles/blog.css`. Articles do not require cover images or illustration metadata.
 
-## Backend system design in practice
+## Senior backend interview prep
 
-The six chapters under `src/content/backend-in-practice/` follow a workshop registration service. The outline appears in the notebook. Its tags make individual topics searchable.
+The outline at `src/content/backend-in-practice/index.md` gives readers a 30-minute mock interview. Each chapter starts with a 90-second question and two follow-ups. Keep the sample answers collapsed and put the scoring checklist before the worked example so readers can practice without seeing the solution. The outline tags make individual topics searchable in the notebook.
 
 Place each walkthrough link in its own paragraph. The article renderer replaces it with the matching control from `BackendWalkthroughs.tsx`.
 
