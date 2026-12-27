@@ -3,6 +3,11 @@ import { Link, useLocation } from 'react-router'
 import { TreeTraversalWalkthrough } from '../components/organisms/TreeTraversalWalkthrough'
 import type { Components } from 'react-markdown'
 import { BSTInsertionWalkthrough } from '../components/organisms/BSTInsertionWalkthrough'
+import {
+  EventLoopWalkthrough,
+  LinkExpiryWalkthrough,
+  ReplicaLagWalkthrough,
+} from '../components/organisms/BackendWalkthroughs'
 import { ArrowLeft } from 'lucide-react'
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -21,6 +26,27 @@ const RedBlackTreeWalkthrough = lazy(() =>
 const articleComponents: Components = {
   p({ node, children }) {
     const child = node?.children.length === 1 ? node.children[0] : undefined
+    if (child?.type === 'element' && child.tagName === 'a') {
+      switch (child.properties.href) {
+        case '#link-expiry':
+          return <LinkExpiryWalkthrough />
+        case '#replica-lag':
+          return <ReplicaLagWalkthrough />
+        case '#event-loop-timeline':
+          return <EventLoopWalkthrough />
+        case '#check-answer': {
+          const answer = child.children[0]
+          if (child.children.length === 1 && answer?.type === 'text') {
+            return (
+              <details className="practice-answer">
+                <summary>Check your answer</summary>
+                <p>{answer.value}</p>
+              </details>
+            )
+          }
+        }
+      }
+    }
     if (
       child?.type === 'element' &&
       child.tagName === 'a' &&

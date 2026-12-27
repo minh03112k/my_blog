@@ -100,6 +100,22 @@ Atoms are UI primitives. Molecules compose primitives into reusable controls and
 
 The homepage uses a text-first, single-column article index. Titles, summaries, dates, and categories replace cover previews. The index and its controls use Tailwind utilities; Markdown reading styles remain in `styles/blog.css`. Articles do not require cover images or illustration metadata.
 
+## Backend system design in practice
+
+The six chapters under `src/content/backend-in-practice/` follow a workshop registration service. The outline appears in the notebook. Its tags make individual topics searchable.
+
+Place each walkthrough link in its own paragraph. The article renderer replaces it with the matching control from `BackendWalkthroughs.tsx`.
+
+```markdown
+[Compare two links at noon](#link-expiry)
+
+[Move the first click through time](#replica-lag)
+
+[Compare waiting with computing](#event-loop-timeline)
+```
+
+For a practice question, write the prompt as a paragraph. Put the answer in a separate link such as `[The replica still needs to apply the insert.](#check-answer)`. Use plain text for the answer. Readers can reveal it with **Check your answer**.
+
 ## Data Structures and Algorithms chapters
 
 `src/content/data-structures-and-algorithms/index.md` is the main outline. Its table of contents is generated from chapter metadata and grouped by section. Only the main outline appears in the article index; each chapter links back to it and to its previous and next chapters.
