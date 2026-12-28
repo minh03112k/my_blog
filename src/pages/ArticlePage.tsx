@@ -4,7 +4,9 @@ import {
   FoundationsOutline,
   StudyNavigation,
 } from '../components/organisms/BackendFoundations'
-import { foundations, lessonSlug } from '../content/backend-foundations'
+import { pairedPractice } from '../content/backend-foundations'
+import { runtimeChapters } from '../content/backend-foundations/runtime'
+import { RuntimeLesson } from '../content/backend-foundations/RuntimeLesson'
 import { lazy, Suspense, useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 import { TreeTraversalWalkthrough } from '../components/organisms/TreeTraversalWalkthrough'
@@ -105,9 +107,9 @@ export function ArticlePage({
 }) {
   const location = useLocation()
   const learning = parent?.slug === 'backend-foundations'
-  const pair = foundations.find(
-    (item) =>
-      (learning ? lessonSlug(item.practice) : item.practice) === article.slug,
+  const pair = pairedPractice(article.slug)
+  const runtime = runtimeChapters.find(
+    (chapter) => chapter.slug === article.slug,
   )
   useEffect(() => {
     const section = new URLSearchParams(location.search).get('section')
@@ -196,10 +198,11 @@ export function ArticlePage({
         {article.kind === 'placeholder' ? (
           <p className="mt-8 text-(--muted)">Content coming later.</p>
         ) : null}
-        {pair && (
-          <StudyNavigation practice={pair.practice} learning={learning} />
+        {pair && <StudyNavigation practice={pair} learning={learning} />}
+        {runtime && <RuntimeLesson chapter={runtime} />}
+        {learning && pair && pair !== 'nodejs-event-loop' && (
+          <BackendLesson practice={pair} />
         )}
-        {learning && pair && <BackendLesson practice={pair.practice} />}
         {article.slug === 'backend-in-practice' ? (
           <>
             <FoundationsLink />

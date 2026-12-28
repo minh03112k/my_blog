@@ -1,3 +1,4 @@
+import { runtimeChapters } from '../content/backend-foundations/runtime'
 import {
   foundations,
   lessonSections,
@@ -67,10 +68,32 @@ const course = {
     'Data pipelines',
     'Interview preparation',
     'Event loop',
+    'Promises',
+    'async/await',
+    'Streams',
+    'Worker threads',
+    'Configuration',
+    'dotenv',
   ],
   date: '2026-12-29',
   kind: 'outline',
 }
+
+const runtimeArticles = runtimeChapters.map(
+  ({ slug, section, title, description, sections }, index) => ({
+    ...articleSchema.parse({
+      ...course,
+      slug,
+      title,
+      description,
+      kind: 'article',
+      chapter: { parent: course.slug, order: index + 1, section },
+    }),
+    body: '',
+    minutes: 0,
+    headings: sections.map(([id, title]) => ({ id, title, depth: 2 })),
+  }),
+)
 
 const lessons = foundations.map(
   ({ practice, section, title, description }, index) => {
@@ -88,7 +111,11 @@ const lessons = foundations.map(
         description,
         kind: 'article',
         tags: interview.tags,
-        chapter: { parent: course.slug, order: index + 1, section },
+        chapter: {
+          parent: course.slug,
+          order: runtimeArticles.length + index + 1,
+          section,
+        },
       }),
       body: '',
       minutes: 0,
@@ -100,6 +127,7 @@ const lessons = foundations.map(
 /** Keep lesson text in the article route bundle and expose metadata to discovery. */
 export const articles: readonly Article[] = [
   { ...articleSchema.parse(course), body: '', minutes: 0, headings: [] },
+  ...runtimeArticles,
   ...lessons,
   ...markdownArticles,
 ].sort((a, b) => b.date.localeCompare(a.date))

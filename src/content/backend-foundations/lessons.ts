@@ -13,32 +13,10 @@ type Lesson = {
 }
 
 /** Separate examples teach the mechanism before the timed question. */
-export const lessons: Record<PracticeSlug, Lesson> = {
-  'nodejs-event-loop': {
-    intro:
-      'A server handles two requests. One builds a report. The other checks whether the server is alive. Both arrive at the same Node.js process. To predict the delay, follow the work on its main JavaScript thread.',
-    concept:
-      'A callback is a function that runs when an event needs attention. The call stack holds the functions currently running. On one thread, a second request cannot interrupt a function halfway through. Once the stack clears, Node can process more work. The event loop coordinates when callbacks get a turn.',
-    example: `const rows = await db.query(sql)
-const report = JSON.stringify(rows)`,
-    explain:
-      'The database driver sends the query over a network connection. This is input and output, or I/O. The driver returns a promise, an object that represents a future result. The function pauses at await. While PostgreSQL works, Node can handle the health check.',
-    experiment: [
-      'Choose Wait for I/O and press Play. Pause at 20 ms, when the green health check arrives. You can also use the arrows to move one step at a time.',
-      'Choose Run JavaScript. Play to 20 ms again. Which request now owns the thread?',
-      'Finish the run and compare the health check times on the bars.',
-    ],
-    takeaway:
-      'When the reply arrives, the driver resolves the promise. Node schedules the rest of the function as a microtask. That code runs on the same thread once the current JavaScript finishes. Converting a large result to JSON can delay other requests even if the database was fast. Measure query time and event loop delay separately.',
-    question:
-      'If you put JSON.parse(text) inside an async function, can another callback interrupt the parse?',
-    answer:
-      'No. The parse runs synchronously. Even after an await, the next stretch of JavaScript runs on the same thread. Large independent computations can move to a worker thread. A socket query usually needs no worker thread, and a connection pool can still limit how many queries run together.',
-    source: [
-      'Node.js on the event loop and worker pool',
-      'https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop',
-    ],
-  },
+export const lessons: Record<
+  Exclude<PracticeSlug, 'nodejs-event-loop'>,
+  Lesson
+> = {
   'nodejs-concurrency': {
     intro:
       'Twelve guests arrive together. Each needs a badge, but the printing service has only three printers. Your code must decide when to send the next request.',

@@ -8,7 +8,6 @@ import {
 import { Link } from 'react-router'
 import type { Article } from '../../data/articles'
 import {
-  foundations,
   lessonSections,
   lessonSlug,
   type PracticeSlug,
@@ -16,7 +15,7 @@ import {
 import { lessons } from '../../content/backend-foundations/lessons'
 import { interviewDiagrams } from './interview-diagram-catalog'
 
-const firstLesson = lessonSlug(foundations[0].practice)
+const firstLesson = lessonSlug('nodejs-event-loop')
 
 /** Give a new reader a starting point before the interview gallery. */
 export function FoundationsLink(): ReactElement {
@@ -29,8 +28,8 @@ export function FoundationsLink(): ReactElement {
       <span>
         <strong className="block">Learn the concepts first</strong>
         <span className="mt-1 block text-sm leading-6 text-(--text)">
-          Start with the event loop or choose a lesson for any of the 12
-          interviews.
+          Explore the Node.js runtime or open the lesson that matches your
+          interview.
         </span>
       </span>
       <ArrowRight className="ml-auto shrink-0" />
@@ -137,7 +136,7 @@ export function StudyNavigation({
 export function BackendLesson({
   practice,
 }: {
-  readonly practice: PracticeSlug
+  readonly practice: Exclude<PracticeSlug, 'nodejs-event-loop'>
 }): ReactElement {
   const lesson = lessons[practice]
   const diagram = interviewDiagrams.find((item) => item.slug === practice)

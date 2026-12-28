@@ -1,27 +1,20 @@
 /** Ordered by prerequisites. Each practice slug also identifies its diagram. */
 export const foundations = [
   {
-    practice: 'nodejs-event-loop',
-    section: 'Node.js',
-    title: 'How the event loop shares one thread',
-    description:
-      'A health check takes 10 milliseconds of work. Why can it take 90 milliseconds to get an answer?',
-  },
-  {
     practice: 'nodejs-concurrency',
-    section: 'Node.js',
+    section: 'Node.js services',
     title: 'How a queue limits concurrent work',
     description: 'Keep three printers busy without starting every job at once.',
   },
   {
     practice: 'nodejs-deadlines',
-    section: 'Node.js',
+    section: 'Node.js services',
     title: 'What a timeout actually stops',
     description: 'Follow a seat lookup after the caller gives up.',
   },
   {
     practice: 'nodejs-memory-leaks',
-    section: 'Node.js',
+    section: 'Node.js services',
     title: 'Why a closed tab can still use server memory',
     description: 'Trace the references that keep an old session alive.',
   },
@@ -95,4 +88,15 @@ export const lessonSections = [
 ] as const
 
 /** An interview chapter paired with a foundations lesson. */
-export type PracticeSlug = (typeof foundations)[number]['practice']
+export type PracticeSlug =
+  | (typeof foundations)[number]['practice']
+  | 'nodejs-event-loop'
+
+/** The event loop has a dedicated lesson and keeps its original interview link. */
+export function pairedPractice(slug: string): PracticeSlug | undefined {
+  if (slug === 'nodejs-event-loop' || slug === 'learn-nodejs-event-loop')
+    return 'nodejs-event-loop'
+  return foundations.find(
+    (item) => slug === item.practice || slug === lessonSlug(item.practice),
+  )?.practice
+}
