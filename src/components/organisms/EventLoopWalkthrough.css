@@ -1,0 +1,132 @@
+.loop-map {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 29%);
+  justify-content: space-between;
+  grid-template-rows: 8.75rem 6.75rem;
+  row-gap: 2rem;
+  background: radial-gradient(var(--line) 0.7px, transparent 1px) center/12px
+    12px;
+  font-size: clamp(0.76rem, 3.4cqw, 0.95rem);
+}
+.loop-map > div {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 0.65rem;
+  padding-top: 0.65rem;
+  text-align: center;
+  font-weight: 600;
+}
+.loop-map > div:nth-child(4) {
+  grid-column: 2;
+}
+.loop-map div svg {
+  margin: auto auto 0.2rem;
+  width: 1.25rem;
+  color: var(--muted);
+}
+.loop-map > svg {
+  position: absolute;
+  width: 6.5%;
+  top: 3.6rem;
+  color: var(--muted);
+}
+.loop-in {
+  left: 29%;
+}
+.loop-out {
+  right: 29%;
+}
+.loop-map > .loop-query {
+  top: 9rem;
+  left: 46.75%;
+}
+.loop-map strong {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font:
+    600 1rem ui-monospace,
+    monospace;
+}
+.loop-map span {
+  position: absolute;
+  left: 37%;
+  width: 26%;
+  text-align: center;
+  border-radius: 0.35rem;
+  padding: 0.2rem 0;
+  color: var(--bg);
+  font-weight: 700;
+}
+.loop-report {
+  background: var(--violet);
+  top: 4.25rem;
+}
+.loop-report[data-query='true'] {
+  top: 15rem;
+}
+.loop-health {
+  background: var(--mint);
+  top: 6.45rem;
+}
+.loop-map [data-station='waiting'] {
+  left: 1.5%;
+}
+.loop-map [data-station='sent'] {
+  left: 72.5%;
+}
+.loop-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.loop-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.55rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--bg);
+}
+.loop-controls button:first-child {
+  gap: 0.35rem;
+  width: 6rem;
+  background: var(--violet);
+  color: var(--bg);
+  font-weight: 650;
+  margin-right: auto;
+}
+.loop-demo .demo-timeline {
+  position: relative;
+  margin: 1.25rem 0 0.4rem;
+}
+.loop-demo .demo-track {
+  position: relative;
+}
+.loop-demo .demo-timeline i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--text);
+  mix-blend-mode: difference;
+}
+.loop-demo p {
+  margin: 1rem 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loop-map span {
+    transition:
+      top 0.62s ease-in-out,
+      left 0.62s ease-in-out;
+  }
+  .loop-demo .demo-timeline i {
+    transition: left 0.62s ease-in-out;
+  }
+  .loop-report[data-returning='true'] {
+    transition-delay: 0s, 0.62s;
+  }
+}

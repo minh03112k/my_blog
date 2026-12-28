@@ -1,3 +1,4 @@
+import { lessonSlug } from '../../content/backend-foundations'
 import { useState, type ReactElement } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -52,6 +53,9 @@ export function InterviewDiagrams(): ReactElement {
         {currentName}, diagram {index + 1} of {diagrams.length}
       </output>
       <View key={slug} />
+      <Link className="mr-6" to={'/article/' + lessonSlug(slug)}>
+        Learn the concept <ArrowRight size={17} aria-hidden="true" />
+      </Link>
       <Link to={`/article/${slug}`}>
         Practice this question <ArrowRight size={17} aria-hidden="true" />
       </Link>

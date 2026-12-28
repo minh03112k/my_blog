@@ -55,7 +55,7 @@ A database timing shows 15 milliseconds, but the endpoint takes 400 milliseconds
 
 ## Interactive diagram
 
-Switch the first request between a database wait and a calculation. Watch the health check move along the same time scale.
+Press Play or step through the two requests. At 20 ms, find the health check. Switch to Run JavaScript and replay the same arrivals. The striped bar shows time spent waiting.
 
 [Explore the diagram](#event-loop-timeline)
 

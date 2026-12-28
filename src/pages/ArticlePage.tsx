@@ -1,3 +1,10 @@
+import {
+  BackendLesson,
+  FoundationsLink,
+  FoundationsOutline,
+  StudyNavigation,
+} from '../components/organisms/BackendFoundations'
+import { foundations, lessonSlug } from '../content/backend-foundations'
 import { lazy, Suspense, useEffect } from 'react'
 import { Link, useLocation } from 'react-router'
 import { TreeTraversalWalkthrough } from '../components/organisms/TreeTraversalWalkthrough'
@@ -97,6 +104,11 @@ export function ArticlePage({
   readonly chapters: readonly Article[]
 }) {
   const location = useLocation()
+  const learning = parent?.slug === 'backend-foundations'
+  const pair = foundations.find(
+    (item) =>
+      (learning ? lessonSlug(item.practice) : item.practice) === article.slug,
+  )
   useEffect(() => {
     const section = new URLSearchParams(location.search).get('section')
     const target = section ? document.getElementById(section) : null
@@ -165,12 +177,15 @@ export function ArticlePage({
         <CategoryBadge category={article.category} />
         <h1>{article.title}</h1>
         <p className="reader-description">{article.description}</p>
-        {article.kind === 'example' || article.kind === 'article' ? (
+        {!learning &&
+        (article.kind === 'example' || article.kind === 'article') ? (
           <ArticleMetadata article={article} />
         ) : null}
         {parent ? (
           <Link className="back-link" to={`/article/${parent.slug}`}>
-            {parent.title} · Chapter {chapterIndex + 1}
+            {parent.title} · {learning ? 'Lesson' : 'Chapter'}{' '}
+            {chapterIndex + 1}
+            {learning && ' of ' + chapters.length}
           </Link>
         ) : null}
         {article.kind === 'example' ? (
@@ -181,8 +196,19 @@ export function ArticlePage({
         {article.kind === 'placeholder' ? (
           <p className="mt-8 text-(--muted)">Content coming later.</p>
         ) : null}
-        {article.slug === 'backend-in-practice' ? <InterviewDiagrams /> : null}
-        {article.kind === 'outline' ? (
+        {pair && (
+          <StudyNavigation practice={pair.practice} learning={learning} />
+        )}
+        {learning && pair && <BackendLesson practice={pair.practice} />}
+        {article.slug === 'backend-in-practice' ? (
+          <>
+            <FoundationsLink />
+            <InterviewDiagrams />
+          </>
+        ) : null}
+        {article.slug === 'backend-foundations' ? (
+          <FoundationsOutline chapters={chapters} />
+        ) : article.kind === 'outline' ? (
           <nav aria-label="Contents" className="article-contents">
             <h2>Contents</h2>
             <ReactMarkdown remarkPlugins={[remarkGfm]}>

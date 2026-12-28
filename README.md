@@ -1,6 +1,6 @@
 # Dev Notes
 
-A personal blog built with Vite+, React, TypeScript, Tailwind CSS, and Zustand. Articles are Markdown files bundled into a static site. No backend, database, or CMS is required.
+A personal blog built with Vite+, React, TypeScript, Tailwind CSS, and Zustand. The static site bundles Markdown articles and interactive React lessons. No backend, database, or CMS is required.
 
 ## Run locally
 
@@ -99,6 +99,14 @@ src/
 Atoms are UI primitives. Molecules compose primitives into reusable controls and previews. Organisms assemble full sections. Templates define the shared page shell; pages connect content and state to those sections. Component styles live beside their TSX files; shared reading styles and responsive overrides live in `styles/blog.css`. Import components directly from their files. Presentational components receive props rather than importing the store or article collection. `App.tsx` mounts React Router. `router/router.tsx` defines nested routes, `RootRoute.tsx` connects the shared layout and manages titles and scroll position, and `ArticleRoute.tsx` resolves article slugs. Internal navigation uses `Link` and `NavLink`. Unknown paths and missing articles render the Not Found page. Hash URLs keep static hosting simple.
 
 The homepage uses a text-first, single-column article index. Titles, summaries, dates, and categories replace cover previews. The index and its controls use Tailwind utilities; Markdown reading styles remain in `styles/blog.css`. Articles do not require cover images or illustration metadata.
+
+## Backend foundations
+
+Open `#/article/backend-foundations` for the learning path. Each lesson has a short example, a guided experiment and a recall question. The **Learn first** and **Interview** links connect each pair in both directions. The lesson order is independent of the interview order.
+
+Add a topic to `src/content/backend-foundations/index.ts` with the matching interview slug. Add the explanation and source to `lessons.ts`. The React template in `BackendFoundations.tsx` renders semantic HTML with Tailwind. The notebook loads the course metadata and the article route loads the lesson text. Other series continue to use Markdown.
+
+Register one diagram per interview in the catalog below. The event loop player advances between milestones, with a separate timeline for elapsed time. Test both scenarios at 20 ms, manual stepping, pause, replay and reduced motion.
 
 ## Senior backend interview prep
 

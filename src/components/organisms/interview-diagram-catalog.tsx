@@ -1,6 +1,6 @@
+import { EventLoopWalkthrough } from './EventLoopWalkthrough'
 import {
   LinkExpiryWalkthrough,
-  EventLoopWalkthrough,
   ReplicaLagWalkthrough,
 } from './BackendWalkthroughs'
 import { BacklogDiagram, FormVersionDiagram } from './DataInterviewDiagrams'
@@ -17,6 +17,12 @@ import {
 
 /** The guide and Markdown renderer share one catalog of chapter links and interactive figures. */
 export const interviewDiagrams = [
+  {
+    marker: '#event-loop-timeline',
+    slug: 'nodejs-event-loop',
+    name: 'Node.js · Event loop',
+    View: EventLoopWalkthrough,
+  },
   {
     marker: '#request-pool',
     slug: 'nodejs-concurrency',
@@ -70,12 +76,6 @@ export const interviewDiagrams = [
     slug: 'mongodb-or-postgresql',
     name: 'Databases · Form versions',
     View: FormVersionDiagram,
-  },
-  {
-    marker: '#event-loop-timeline',
-    slug: 'nodejs-event-loop',
-    name: 'Node.js · Event loop',
-    View: EventLoopWalkthrough,
   },
   {
     marker: '#csv-backlog',

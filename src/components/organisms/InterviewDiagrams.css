@@ -317,6 +317,9 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .demo-route span,
+  .demo-replication strong,
+  .reference-graph span,
   .job-board > div,
   .deadline-tracks i,
   .job-path span,
@@ -324,6 +327,7 @@
     transition:
       background-color 0.2s,
       color 0.2s,
+      border-color 0.2s,
       border-color 0.2s,
       width 0.2s;
   }
