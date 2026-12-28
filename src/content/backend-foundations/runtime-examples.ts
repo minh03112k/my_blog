@@ -1,17 +1,5 @@
 /** Complete Node.js 22 examples. The file extension in each caption selects the module system. */
 export const examples = {
-  'order.cjs': `const fs = require('node:fs')
-
-console.log('start')
-fs.readFile(__filename, err => {
-  if (err) throw err
-  console.log('read')
-  setTimeout(() => console.log('timer'), 0)
-  setImmediate(() => console.log('immediate'))
-  Promise.resolve().then(() => console.log('then'))
-  queueMicrotask(() => console.log('micro'))
-  process.nextTick(() => console.log('tick'))
-})`,
   'promise.mjs': `const seats = Number(process.argv[2] ?? '2')
 const lookup = new Promise(resolve => {
   console.log('executor')

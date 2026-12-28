@@ -1,0 +1,315 @@
+.loop-lab {
+  container-type: inline-size;
+  --mint: #85e1bf;
+  --amber: #ffbc86;
+  --ink: #13131c;
+  padding: clamp(0.6rem, 2vw, 1.1rem);
+  margin: 1.25rem 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.loop-lab :is(button, select) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 2.65rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 0.5rem;
+  font-weight: 550;
+  cursor: pointer;
+}
+.loop-lab :is(button, select):enabled:hover {
+  border-color: var(--violet);
+}
+.loop-lab :is(button, select, input, .lab-source):focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+.loop-lab button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.lab-choices,
+.lab-controls,
+.lab-progress {
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+.lab-choices {
+  margin: 0.8rem 0;
+}
+.lab-choices button {
+  flex: 1;
+  line-height: 1.3;
+  padding: 0.45rem 0.2rem;
+}
+.loop-lab button[aria-pressed='true'] {
+  border-color: var(--violet);
+  color: #dfccff;
+  background: #392e50;
+}
+.loop-lab .lab-swap {
+  margin: 0 0 0.8rem;
+  width: 100%;
+}
+.lab-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  margin-bottom: 0.65rem;
+}
+.lab-path button {
+  min-height: 2rem;
+  padding: 0 0.25rem;
+  font-size: 0.8rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+.lab-path button::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background 0.2s;
+}
+.lab-path button[aria-current],
+.lab-path button:hover {
+  color: var(--mint);
+}
+.lab-path button[aria-current]::before {
+  background: var(--mint);
+  box-shadow: 0 0 0.5rem #85e1bf80;
+}
+.lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 0.6rem;
+}
+.lab-grid > div:first-child,
+.lab-output {
+  background: var(--ink);
+  border-radius: 0.65rem;
+}
+.lab-file,
+.lab-source,
+.lab-log,
+.lab-jobs {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+}
+.lab-file {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.lab-file span:last-child {
+  color: var(--mint);
+}
+.lab-source {
+  position: relative;
+  overflow: auto;
+  max-height: 20rem;
+  padding: 0.5rem 0;
+  line-height: 1.75;
+}
+.lab-source > div {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  border-left: 3px solid transparent;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-right: 0.25rem;
+}
+.lab-source > div::before {
+  content: attr(data-line);
+  text-align: right;
+  margin-right: 0.65rem;
+  color: var(--muted);
+  user-select: none;
+}
+.lab-source [aria-current] {
+  background: #223837;
+  border-color: var(--mint);
+}
+.lab-source [aria-current]::before {
+  color: var(--mint);
+}
+.lab-board {
+  position: relative;
+  display: grid;
+  gap: 0.4rem;
+  background: radial-gradient(#454456 0.8px, transparent 1px) center/10px 10px;
+}
+.lab-board > [data-lane] {
+  --lane: var(--violet);
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+  padding: 0.4rem 0.6rem;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+}
+.lab-board [data-lane='stack'] {
+  --lane: var(--mint);
+}
+.lab-board :is([data-lane='host'], [data-lane='check']) {
+  --lane: var(--amber);
+}
+.lab-board [data-lane='ticks'] {
+  --lane: #8cd2ff;
+}
+.lab-label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 550;
+  color: var(--lane, var(--muted));
+  font-size: 0.82rem;
+}
+.lab-jobs {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+  min-height: 1.5rem;
+  align-items: center;
+}
+[data-lane='stack'] .lab-jobs {
+  min-height: 3.25rem;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  text-align: center;
+}
+.lab-board [data-job] {
+  padding: 0.125rem 0.45rem;
+  border-radius: 0.3rem;
+  background: var(--lane);
+  color: var(--ink);
+  font-weight: 600;
+  z-index: 1;
+}
+.lab-board [data-lane='stack'] [data-job] + [data-job] {
+  background: #384d4d;
+  color: #d3ebe5;
+}
+.lab-output {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0.65rem;
+  gap: 0.3rem 0.65rem;
+  margin: 0.6rem 0;
+  font-size: 0.8rem;
+}
+.lab-log {
+  color: var(--mint);
+}
+.lab-log + .lab-log:before {
+  content: '›';
+  color: var(--muted);
+  margin-right: 0.65rem;
+}
+.lab-note {
+  min-height: 5.5rem;
+  padding: 0.25rem 0.1rem;
+}
+.lab-note strong {
+  color: var(--violet);
+  display: block;
+  font-size: 1rem;
+}
+.lab-progress {
+  align-items: center;
+  gap: 1rem;
+  color: var(--muted);
+  margin: 0.35rem 0 0.6rem;
+}
+.lab-progress input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--mint);
+  cursor: pointer;
+  height: 1.75rem;
+}
+.lab-controls {
+  justify-content: center;
+}
+.lab-controls .lab-play {
+  color: var(--ink);
+  background: var(--mint);
+  min-width: 6rem;
+}
+@container (max-width:38rem) {
+  .lab-grid {
+    grid-template-columns: 1fr;
+  }
+  .lab-source {
+    max-height: 10rem;
+  }
+  .lab-board {
+    gap: 0.25rem;
+  }
+  .lab-board > [data-lane] {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.28rem 0.45rem;
+  }
+  .lab-jobs {
+    justify-content: flex-end;
+  }
+  .lab-label,
+  .lab-jobs,
+  .lab-source {
+    font-size: 0.75rem;
+  }
+  [data-lane='stack'] .lab-jobs {
+    min-width: 6rem;
+  }
+  .lab-path {
+    gap: 0 0.15rem;
+  }
+  .lab-output[data-file='order.cjs'] {
+    min-height: 4rem;
+  }
+  .lab-note {
+    min-height: 9.4rem;
+  }
+  .lab-controls,
+  .lab-choices {
+    gap: 0.25rem;
+    font-size: 0.8rem;
+  }
+  .lab-controls :is(button, select) {
+    padding: 0 0.3rem;
+    flex: auto;
+  }
+  .lab-controls .lab-play {
+    min-width: 4.5rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lab-log {
+    animation: log-entry 0.32s ease-out;
+  }
+  @keyframes log-entry {
+    from {
+      opacity: 0;
+      transform: translateY(-0.4rem);
+    }
+  }
+}

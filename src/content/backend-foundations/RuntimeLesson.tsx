@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react'
 import { Link } from 'react-router'
+import { EventLoopLab } from '../../components/organisms/EventLoopLab'
 import { EventLoopWalkthrough } from '../../components/organisms/EventLoopWalkthrough'
 import {
-  CallbackTrace,
   PromiseChain,
   LookupTimeline,
   StreamBuffer,
@@ -54,6 +54,105 @@ function Recall({
 
 const content: Content = {
   'learn-nodejs-event-loop': {
+    queues: (
+      <>
+        <p>
+          A booking schedules an email with a zero delay, then registers an
+          audit callback on a promise. Which runs first? Press{' '}
+          <strong>Step</strong> until both jobs are waiting. Look at the top of
+          the call stack. That function still gets to finish.
+        </p>
+        <EventLoopLab />
+        <h3>Why the email comes last</h3>
+        <p>
+          Think of the <strong>call stack</strong> as a record of who called
+          whom. When the script calls <code>book()</code>, JavaScript puts a
+          frame on top of the script. A frame holds the information needed to
+          continue that call. Returning removes the top frame and gives control
+          back to the caller. That is why <code>end</code> still prints before
+          either callback.
+        </p>
+        <p>
+          Registering a callback means handing a function to something that can
+          call it later. The timer goes to Node, which tracks its deadline. The
+          promise is already fulfilled, so <code>then</code> queues its function
+          as a <strong>microtask</strong>, a job that runs when JavaScript
+          reaches a checkpoint. In this script that happens after the top level
+          returns. Even if the timer is due by then, the microtask runs first.
+        </p>
+        <p>
+          The event loop coordinates what happens between callbacks. It can wait
+          for I/O when there is nothing to run. When a callback gets a turn,
+          JavaScript executes it on the same stack. The diagram shows only the
+          example's own frames and jobs. It skips Node internals and short calls
+          like <code>console.log</code>. Each step marks a decision or an
+          action. Use the slider to rewind or select a stage to jump ahead.
+        </p>
+        <h3>When does a promise handler enter the queue?</h3>
+        <p>
+          Choose <strong>Pending &amp; await</strong>. Stop at line 14. The seat
+          promise holds two reactions, the actions to take once a result is
+          available. One comes from <code>then</code>. The other remembers where
+          to resume <code>show()</code>. Neither can run yet.
+        </p>
+        <p>
+          Now step to <code>resolve('A7')</code>. Both reactions move into the
+          microtask queue. The timer callback still has a line left, so it
+          prints <code>sent</code>. After it returns, the queue drains from left
+          to right. The audit runs first because it subscribed first. Then{' '}
+          <code>show()</code> resumes with the seat number.
+        </p>
+        <h3>Which queue does Node check first?</h3>
+        <p>
+          Choose <strong>Node I/O</strong>. Save the listing as{' '}
+          <code>order.cjs</code> and run <code>node order.cjs</code> to check
+          your prediction. Pause when the file callback returns. The timer,
+          immediate, tick and two microtasks are waiting. Use these rules at
+          that point.
+        </p>
+        <ol>
+          <li>
+            Node drains <code>process.nextTick</code> first at this callback
+            boundary. That is why <code>tick</code> appears just after{' '}
+            <code>read</code>.
+          </li>
+          <li>
+            V8 drains microtasks in the order they joined the queue. Swap lines
+            9 and 10 and replay. Only <code>then</code> and <code>micro</code>{' '}
+            trade places.
+          </li>
+          <li>
+            Node continues through the event loop. The immediate runs in the
+            check phase before the timer because both were scheduled inside this
+            I/O callback.
+          </li>
+        </ol>
+        <p>
+          Context matters. If a microtask schedules a tick, V8 finishes draining
+          the current microtasks before Node runs that tick. Top-level ES module
+          code already runs during microtask processing, so its order can differ
+          from a CommonJS script.
+        </p>
+        <blockquote>
+          A queue can starve the loop. If every microtask adds another
+          microtask, the queue may never empty. Repeatedly awaiting an already
+          fulfilled promise can keep a socket waiting. For small batches, yield
+          with <code>setImmediate</code> between batches. For sustained
+          computation, consider a worker.
+        </blockquote>
+        <p>
+          To compare this with a browser, step through{' '}
+          <a href="https://www.jsv9000.app/">JavaScript Visualizer 9000</a> and
+          watch{' '}
+          <a href="https://www.youtube.com/watch?v=eiC58R16hb8&amp;t=382s">
+            Lydia Hallie's microtask walkthrough at 6:22
+          </a>
+          . Both illustrate how queued work gets back onto the stack. In the
+          video, browser Web APIs handle the network request. Here Node handles
+          files and timers, and the extra nextTick queue belongs to Node.
+        </p>
+      </>
+    ),
     concept: (
       <>
         <p>
@@ -177,9 +276,8 @@ const content: Content = {
           This is a cycle. A phase can have no callbacks. On Node.js 22, libuv
           normally processes timers after poll in each iteration. At the top
           level of a script, never rely on a fixed order between{' '}
-          <code>setTimeout(fn, 0)</code> and <code>setImmediate(fn)</code>.
-          Scheduling both inside the same I/O callback gives us a more useful
-          experiment.
+          <code>setTimeout(fn, 0)</code> and <code>setImmediate(fn)</code>. That
+          is why the file example schedules both inside the same I/O callback.
         </p>
         <p>
           A pending promise alone will not keep a process alive. An open server,
@@ -187,44 +285,6 @@ const content: Content = {
           running. That distinction matters when a script ends before a promise
           you expected to finish.
         </p>
-      </>
-    ),
-    queues: (
-      <>
-        <p>
-          There is a second level of scheduling between callbacks. At the end of
-          the file callback below, Node drains its <code>process.nextTick</code>{' '}
-          queue. It then runs V8 microtasks, including promise reactions and{' '}
-          <code>queueMicrotask</code> callbacks. These queues can run before the
-          loop advances to another phase.
-        </p>
-        <p>
-          Save this as <code>order.cjs</code> and run{' '}
-          <code>node order.cjs</code>. The file reads itself. Predict which
-          message follows <code>read</code> before pressing Step.
-        </p>
-        <Example file="order.cjs" />
-        <CallbackTrace />
-        <p>
-          The example registers the timer first and logs it last. The immediate
-          was queued inside an I/O callback, so it runs first in the check
-          phase. The promise reaction and <code>queueMicrotask</code> use the
-          same queue and keep their insertion order here.
-        </p>
-        <p>
-          Try swapping the two lines that schedule <code>then</code> and{' '}
-          <code>micro</code>. Those two outputs switch places. The{' '}
-          <code>tick</code> still comes first at this callback boundary. A
-          top-level ES module runs as part of microtask processing, so moving
-          the example to module scope can change that ordering.
-        </p>
-        <blockquote>
-          A queue can starve the loop. If every microtask adds another
-          microtask, the queue may never empty. Repeatedly awaiting an already
-          fulfilled promise can keep a socket waiting. For small batches, yield
-          with <code>setImmediate</code> between batches. For sustained
-          computation, consider a worker.
-        </blockquote>
       </>
     ),
     diagnosis: (
@@ -278,6 +338,14 @@ const content: Content = {
     ),
     recall: (
       <>
+        <Recall
+          question="A timer resolves a pending promise and then logs sent. Why does sent appear before the waiting async function resumes?"
+          answer="Fulfilling the promise queues the continuation. The timer callback finishes its synchronous work first. The continuation runs when V8 drains the microtask queue."
+        />
+        <Recall
+          question="A microtask queues another microtask while a timer is due. Which runs next if there is no other work?"
+          answer="The new microtask runs first. V8 drains the queue until it is empty, including work added during the drain."
+        />
         <Recall
           question="A request awaits a database for 80 ms and then runs JSON.stringify for 40 ms. A health check arrives at 90 ms. When can its JavaScript start, assuming no other work?"
           answer="At 120 ms. The 80 ms wait left the thread free, but the check arrived during conversion. It waits for the remaining 30 ms of synchronous work."

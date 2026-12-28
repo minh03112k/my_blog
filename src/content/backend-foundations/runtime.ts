@@ -5,12 +5,12 @@ export const runtimeChapters = [
     section: 'Node.js runtime',
     title: 'How the Node.js runtime schedules work',
     description:
-      'Follow two HTTP requests, then trace a file read through the event loop, nextTick, microtasks and timers.',
+      'Step through a booking, a promise and a file read. Then see why a slow report can delay a health check.',
     sections: [
+      ['queues', 'Watch the event loop'],
       ['concept', 'Who does the work?'],
       ['experiment', 'Follow two requests'],
       ['phases', 'One turn of the loop'],
-      ['queues', 'Trace the callback queues'],
       ['diagnosis', 'Find the bottleneck'],
       ['recall', 'Check your understanding'],
     ],
