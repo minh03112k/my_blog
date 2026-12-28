@@ -27,6 +27,8 @@ Pick one database under a stated assumption. Describe one read, one write and on
 
 [I'd ask whether most requests load one complete form or combine responses with ticket and attendee records. Assuming we usually load one form, I'd start with MongoDB. I'd embed the bounded list of questions in an immutable version document. Each submission would reference that version so old answers keep their meaning. I'd keep submissions in a separate collection because they grow independently. For the latest responses to one version, I'd index the version ID, submission time and a tie breaker. If cross-workshop reporting dominates and we already run PostgreSQL for tickets, I'd favor PostgreSQL with foreign keys and JSONB.](#check-answer)
 
+[Jump to the interactive diagram](#/article/mongodb-or-postgresql?section=interactive-diagram)
+
 ## Interview follow-ups
 
 ### Change the inbox query
@@ -49,6 +51,12 @@ A visitor loads version 3 and enters 4 for the number of workshops attended. Bef
 - I matched the index order to a specific filter and sort.
 
 **Try again in 30 seconds.** Make the strongest case for the other database using the same product requirements.
+
+## Interactive diagram
+
+An attendee answered 4 in version 3. Choose which form the report loads to interpret that number.
+
+[Explore the diagram](#form-version)
 
 ## Worked example
 

@@ -27,6 +27,8 @@ Draw a timeline with one update during the copy. Tell the interviewer which data
 
 [I'd first agree on the maximum write pause and how we'd recover changes if we had to switch back. I'd pair a consistent snapshot with a change stream position and keep the source as the only application writer. While I copy the snapshot in batches, I'd retain later changes. Then I'd replay them in order and commit each source transaction together with its replay position on the target. On restart I can skip positions already applied. Before switching, I'd pause writers, drain transactions and catch up to the final source position. I'd compare IDs, session assignments and cancellations at that point. If checks fail, I'd reopen the source. Otherwise I'd switch traffic and verify a fresh signup.](#check-answer)
 
+[Jump to the interactive diagram](#/article/online-data-migration?section=interactive-diagram)
+
 ## Interview follow-ups
 
 ### Estimate time to catch up
@@ -49,6 +51,12 @@ A signup succeeds on the new database. One minute later the application starts r
 - I explained what happens to new writes if we need to switch back.
 
 **Try again in 30 seconds.** Explain why equal row counts and zero replay lag can still leave an attendee in the wrong session.
+
+## Interactive diagram
+
+Try a replay rate of 4,000 changes per second. Find the earliest minute when a 30-second pause covers replay alone. Leave additional time for validation.
+
+[Explore the diagram](#migration-backlog)
 
 ## Worked example
 

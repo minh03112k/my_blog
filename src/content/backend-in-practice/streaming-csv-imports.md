@@ -28,6 +28,8 @@ Estimate the queue after a minute. Explain how you would limit memory, validate 
 
 [If both rates hold, we queue 6,000 rows per second, or 360,000 in a minute. To estimate bytes, I'd need the memory each queued row and pending write holds. I'd check how many writes are in flight. An async data listener can keep starting writes while earlier ones wait. I'd consume parsed records with an async iterator and await a bounded batch before requesting more. I'd budget for stream buffers, cap record size, measure peak process memory and tune the batch under the 512 MB limit. I'd validate each record at runtime and commit valid rows, rejected records and the checkpoint together. On restart I'd resume from that checkpoint for the same file version.](#check-answer)
 
+[Jump to the interactive diagram](#/article/streaming-csv-imports?section=interactive-diagram)
+
 ## Interview follow-ups
 
 ### Check the input types
@@ -50,6 +52,12 @@ Two batches run concurrently. Records 501 through 1,000 commit first. Records 1 
 - I could restart after a failure without skipping an uncommitted batch.
 
 **Try again in 30 seconds.** Name the measurements you would collect before increasing the batch size from 500 to 5,000.
+
+## Interactive diagram
+
+Move the clock forward a minute, then increase the write rate. Find the point where the queue stops growing.
+
+[Explore the diagram](#csv-backlog)
 
 ## Worked example
 

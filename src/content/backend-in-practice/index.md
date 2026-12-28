@@ -1,7 +1,7 @@
 {
   "slug": "backend-in-practice",
   "title": "Senior backend interview prep",
-  "description": "Rehearse six interview questions in English. Practice system design, Node.js, TypeScript and data migration with sample answers, interactive diagrams and follow-ups.",
+  "description": "Explore 12 interactive diagrams and rehearse 36 interview questions on Node.js, TypeScript, system design and data migration.",
   "category": "Backend & Data",
   "tags": [
     "System design",
@@ -22,10 +22,10 @@
 
 ## Run a 30-minute mock interview
 
-Use a timer and speak in English. Keep the sample answers closed until you finish each attempt. The six rounds follow one workshop registration service, so you can reuse the same example as the interviewer changes the requirements.
+Use a timer and speak in English. Keep the sample answers closed until you finish each attempt. Choose one set of six chapters. Chapters 1 to 6 cover system design and data pipelines. Chapters 7 to 12 focus on senior Node.js and TypeScript questions.
 
 1. **Minutes 0 to 2.** Give the introduction below. Leave time for one question about your role.
-2. **Minutes 2 to 26.** Spend four minutes on each chapter. Take 90 seconds for your opening answer and a minute for each of the two follow-ups. Use the last 30 seconds to score yourself. Save the diagrams and code for review.
+2. **Minutes 2 to 26.** Spend four minutes on each of your six chapters. Take 90 seconds for your opening answer and a minute for each of the two follow-ups. Use the last 30 seconds to score yourself. Save the diagrams and code for review.
 3. **Minutes 26 to 30.** Pick the answer where you struggled most. Read the worked example, look away and try again in your own words.
 
 ## Open with your own experience
@@ -43,8 +43,9 @@ A partner can interrupt with "Which part did you personally implement?" Practice
 ## Pick a shorter practice session
 
 - For a system design round, start with [the URL shortener](#/article/designing-short-links). Then [investigate a failed redirect](#/article/read-replica-lag) and [choose a database](#/article/mongodb-or-postgresql).
-- For a Node.js and TypeScript round, [trace the event loop](#/article/nodejs-event-loop) and [review the CSV importer](#/article/streaming-csv-imports).
-- For a data engineering round, start with [the importer's restart problem](#/article/streaming-csv-imports?section=try-parallel-batches). Then [plan a live migration](#/article/online-data-migration).
+- For a Node.js round, [trace the event loop](#/article/nodejs-event-loop), [limit concurrent requests](#/article/nodejs-concurrency), [cancel a slow fetch](#/article/nodejs-deadlines) and [find a listener leak](#/article/nodejs-memory-leaks).
+- For a TypeScript round, [validate a webhook](#/article/typescript-runtime-validation), [model email delivery](#/article/typescript-job-states) and [preserve a generic return type](#/article/typescript-generic-keys).
+- For a data engineering round, [review a 50 GB CSV import](#/article/streaming-csv-imports) and try [the importer's restart problem](#/article/streaming-csv-imports?section=try-parallel-batches). Then [plan a live migration](#/article/online-data-migration).
 
 ## Score what you said
 

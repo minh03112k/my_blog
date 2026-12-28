@@ -102,9 +102,9 @@ The homepage uses a text-first, single-column article index. Titles, summaries, 
 
 ## Senior backend interview prep
 
-The outline at `src/content/backend-in-practice/index.md` gives readers a 30-minute mock interview. Each chapter starts with a 90-second question and two follow-ups. Keep the sample answers collapsed and put the scoring checklist before the worked example so readers can practice without seeing the solution. The outline tags make individual topics searchable in the notebook.
+The outline at `src/content/backend-in-practice/index.md` offers two 30-minute mock interviews. Chapters 1 to 6 cover system design and data pipelines. Chapters 7 to 12 cover Node.js and TypeScript. Each chapter starts with a 90-second question and two follow-ups. Keep the sample answers collapsed and put the scoring checklist before the worked example so readers can practice without seeing the solution. The outline tags make individual topics searchable in the notebook.
 
-Place each walkthrough link in its own paragraph. The article renderer replaces it with the matching control from `BackendWalkthroughs.tsx`.
+Link to the interactive diagram after the opening answer. Put the diagram itself after the checklist and before the worked example so it cannot give away a follow-up answer. Place the diagram marker in its own paragraph. Register the marker, chapter slug, label and component in `src/components/organisms/interview-diagram-catalog.tsx`. The guide picker and article renderer use this same catalog. Verify the selected diagram and its **Practice this question** link on the outline.
 
 ```markdown
 [Compare two links at noon](#link-expiry)
@@ -112,6 +112,10 @@ Place each walkthrough link in its own paragraph. The article renderer replaces 
 [Move the first click through time](#replica-lag)
 
 [Compare waiting with computing](#event-loop-timeline)
+
+[Explore concurrent requests](#request-pool)
+
+[Inspect a payload](#payload-validation)
 ```
 
 For a practice question, write the prompt as a paragraph. Put the answer in a separate link such as `[The replica still needs to apply the insert.](#check-answer)`. Use plain text for the answer. Readers can reveal it with **Check your answer**.

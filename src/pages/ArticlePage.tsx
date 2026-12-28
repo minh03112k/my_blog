@@ -3,11 +3,8 @@ import { Link, useLocation } from 'react-router'
 import { TreeTraversalWalkthrough } from '../components/organisms/TreeTraversalWalkthrough'
 import type { Components } from 'react-markdown'
 import { BSTInsertionWalkthrough } from '../components/organisms/BSTInsertionWalkthrough'
-import {
-  EventLoopWalkthrough,
-  LinkExpiryWalkthrough,
-  ReplicaLagWalkthrough,
-} from '../components/organisms/BackendWalkthroughs'
+import { InterviewDiagrams } from '../components/organisms/InterviewDiagrams'
+import { interviewDiagrams } from '../components/organisms/interview-diagram-catalog'
 import { ArrowLeft } from 'lucide-react'
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -27,23 +24,19 @@ const articleComponents: Components = {
   p({ node, children }) {
     const child = node?.children.length === 1 ? node.children[0] : undefined
     if (child?.type === 'element' && child.tagName === 'a') {
-      switch (child.properties.href) {
-        case '#link-expiry':
-          return <LinkExpiryWalkthrough />
-        case '#replica-lag':
-          return <ReplicaLagWalkthrough />
-        case '#event-loop-timeline':
-          return <EventLoopWalkthrough />
-        case '#check-answer': {
-          const answer = child.children[0]
-          if (child.children.length === 1 && answer?.type === 'text') {
-            return (
-              <details className="practice-answer">
-                <summary>Check your answer</summary>
-                <p>{answer.value}</p>
-              </details>
-            )
-          }
+      const Diagram = interviewDiagrams.find(
+        (item) => item.marker === child.properties.href,
+      )?.View
+      if (Diagram) return <Diagram />
+      if (child.properties.href === '#check-answer') {
+        const answer = child.children[0]
+        if (child.children.length === 1 && answer?.type === 'text') {
+          return (
+            <details className="practice-answer">
+              <summary>Check your answer</summary>
+              <p>{answer.value}</p>
+            </details>
+          )
         }
       }
     }
@@ -188,6 +181,7 @@ export function ArticlePage({
         {article.kind === 'placeholder' ? (
           <p className="mt-8 text-(--muted)">Content coming later.</p>
         ) : null}
+        {article.slug === 'backend-in-practice' ? <InterviewDiagrams /> : null}
         {article.kind === 'outline' ? (
           <nav aria-label="Contents" className="article-contents">
             <h2>Contents</h2>

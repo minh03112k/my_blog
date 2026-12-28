@@ -27,6 +27,8 @@ Ask two questions about the product before you draw the API. Then describe what 
 
 [Can anyone create a link? Can the destination change after we print it? Assuming public creation and fixed destinations, I'd give each link a unique code. A POST to /links takes the destination and an optional deadline. I'd insert a generated code under a unique constraint and retry a collision a limited number of times. A GET to the short URL looks up the code and checks its deadline. At noon the email returns 404 and the poster still redirects. I'd prevent browsers from caching the expiring redirect so a click after noon reaches the service.](#check-answer)
 
+[Jump to the interactive diagram](#/article/designing-short-links?section=interactive-diagram)
+
 ## Interview follow-ups
 
 ### Handle a lost response
@@ -50,6 +52,12 @@ A poster goes to print today. Next week the organizer wants to move only that po
 
 **Try again in 30 seconds.** In one sentence, explain why a unique destination column prevents the organizer from creating both links.
 
+## Interactive diagram
+
+Click each time to compare the two redirects. The email code is `/mail` and the printed code is `/poster`.
+
+[Explore the diagram](#link-expiry)
+
 ## Worked example
 
 At 11:59, the link on a workshop poster and the link in a reminder email both open the same registration form. At noon, the email promotion ends. The poster needs to keep working.
@@ -61,8 +69,6 @@ A design that stores one expiration time per destination has no way to do this. 
 Before drawing tables, ask what someone can do with a link. For this exercise, anyone can create or open one. A creator can choose an expiry time. Leaving it blank keeps the link active indefinitely. Once issued, a code always refers to its original destination.
 
 Those rules give us a useful test. Submit the same destination twice, once with a deadline and once without one. We need two distinct codes. A service that looks up the destination and returns the first matching code would silently discard one of the requests.
-
-[Try both links at noon](#link-expiry)
 
 ## Give the link its own identity
 

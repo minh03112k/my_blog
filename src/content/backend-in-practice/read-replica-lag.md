@@ -27,6 +27,8 @@ Name two possible causes. Pick a measurement that could rule one out before prop
 
 [I'd trace the create and both reads using the link code and request IDs. First I'd verify that the insert committed before the first click. Then I'd check which database served each read and whether a cache supplied the 404. If the primary has the row while a replica still misses it, I'd check replay progress. For fixed links, I'd retry a replica miss on the primary before returning 404. That also helps someone opening a shared link on another device. I'd measure the extra primary traffic from invalid codes.](#check-answer)
 
+[Jump to the interactive diagram](#/article/read-replica-lag?section=interactive-diagram)
+
 ## Interview follow-ups
 
 ### Read during replication lag
@@ -50,6 +52,12 @@ A workshop has 50 seats. The organizer sees 49 signups in a dashboard after the 
 
 **Try again in 30 seconds.** Explain why a cancelled link can still redirect even with a fallback on every miss.
 
+## Interactive diagram
+
+Move the first click through time. Predict the result at 60 ms before checking the replica.
+
+[Explore the diagram](#replica-lag)
+
 ## Worked example
 
 The organizer creates `/poster`, copies the link and immediately gets a 404. Refreshing works. The database shows a successful insert, and nobody edited the link.
@@ -60,9 +68,7 @@ Both requests can be correct about the data they saw. The create request wrote t
 
 A **replica** is a database copy that receives changes from another database. Replication is the process of getting those changes there. A **read replica** serves queries against its copy. A team might also keep a standby ready to take over after a failure. Whether that standby accepts reads depends on its configuration.
 
-In this example, the primary commits a new link at time zero. A replica receives the change 40 milliseconds later and finishes applying it at 120 milliseconds. Those times are invented so we can inspect the gap. Predict what a fresh query at 60 milliseconds will see.
-
-[Move the first click through time](#replica-lag)
+In this example, the primary commits a new link at time zero. A replica receives the change 40 milliseconds later and finishes applying it at 120 milliseconds. Those times are invented so we can inspect the gap. The slider above lets you test a fresh query at any of these times.
 
 ## Receiving a change and seeing it are separate events
 
