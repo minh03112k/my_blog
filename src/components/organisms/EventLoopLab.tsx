@@ -309,6 +309,73 @@ function Player({
   )
 }
 
+/** Keep the booking code fixed except for the line that decides when to call notify. */
+export function CallbackTiming(): ReactElement {
+  const [later, setLater] = useState(false)
+  const call = later ? 'setTimeout(notify, 0)' : 'notify()'
+  const output = later ? ['booked', 'end', 'email'] : ['booked', 'email', 'end']
+  return (
+    <figure className="backend-demo">
+      <figcaption>Change one line in book()</figcaption>
+      <fieldset className="demo-options" aria-label="Who calls notify?">
+        <button
+          type="button"
+          aria-pressed={!later}
+          onClick={() => setLater(false)}
+        >
+          Call it inside book
+        </button>
+        <button
+          type="button"
+          aria-pressed={later}
+          onClick={() => setLater(true)}
+        >
+          Let Node call it later
+        </button>
+      </fieldset>
+      <pre>
+        <code>
+          {`function email() {
+  console.log('email')
+}
+function book(notify) {
+  console.log('booked')
+  `}
+          <mark className="rounded bg-(--mint) px-1 text-(--bg)">{call}</mark>
+          {`
+}
+book(email)
+console.log('end')`}
+        </code>
+      </pre>
+      <div aria-live="polite" aria-atomic="true">
+        <div className="text-sm text-(--muted)">Console output</div>
+        <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-sm">
+          {output.map((message, index) => (
+            <span key={message} className="flex items-center gap-2">
+              {index > 0 && <span aria-hidden="true">→</span>}
+              <span
+                className={
+                  message === 'email'
+                    ? 'rounded bg-(--mint) px-1 text-(--bg)'
+                    : ''
+                }
+              >
+                {message}
+              </span>
+            </span>
+          ))}
+        </div>
+        <p>
+          {later
+            ? 'Node keeps a reference to email. The timer setup returns, book finishes and the script prints end. Once the timer is due and the script has returned, Node can call email.'
+            : 'Here notify refers to email. The parentheses call it immediately. It prints email and returns to book. Only after book returns can the script print end.'}
+        </p>
+      </div>
+    </figure>
+  )
+}
+
 /** A guided Node.js 22 simulation. Only fixed examples are displayed. */
 export function EventLoopLab(): ReactElement {
   const [selected, setSelected] = useState<(typeof loopTraces)[number]>(

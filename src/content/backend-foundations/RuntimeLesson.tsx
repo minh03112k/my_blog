@@ -1,6 +1,9 @@
 import type { ReactElement } from 'react'
 import { Link } from 'react-router'
-import { EventLoopLab } from '../../components/organisms/EventLoopLab'
+import {
+  CallbackTiming,
+  EventLoopLab,
+} from '../../components/organisms/EventLoopLab'
 import { EventLoopWalkthrough } from '../../components/organisms/EventLoopWalkthrough'
 import {
   PromiseChain,
@@ -57,142 +60,546 @@ const content: Content = {
     queues: (
       <>
         <p>
-          A booking schedules an email with a zero delay, then registers an
-          audit callback on a promise. Which runs first? Press{' '}
-          <strong>Step</strong> until both jobs are waiting. Look at the top of
-          the call stack. That function still gets to finish.
-        </p>
-        <EventLoopLab />
-        <h3>Why the email comes last</h3>
-        <p>
-          Think of the <strong>call stack</strong> as a record of who called
-          whom. When the script calls <code>book()</code>, JavaScript puts a
-          frame on top of the script. A frame holds the information needed to
-          continue that call. Returning removes the top frame and gives control
-          back to the caller. That is why <code>end</code> still prints before
-          either callback.
+          Imagine you run a ticket site. Someone asks for seat A7. The database
+          needs 100 milliseconds to check. Meanwhile another visitor opens the
+          seating chart. Should that visitor have to wait for the first query?
         </p>
         <p>
-          Registering a callback means handing a function to something that can
-          call it later. The timer goes to Node, which tracks its deadline. The
-          promise is already fulfilled, so <code>then</code> queues its function
-          as a <strong>microtask</strong>, a job that runs when JavaScript
-          reaches a checkpoint. In this script that happens after the top level
-          returns. Even if the timer is due by then, the microtask runs first.
+          Node.js is a <strong>runtime</strong>, the software that runs your
+          JavaScript and gives it access to files, timers and network
+          connections. A <strong>thread</strong> is a sequence of instructions a
+          computer runs. On Node's main thread, only one piece of JavaScript
+          runs at a time. If your code spends 100 ms calculating prices, the
+          server code for the next visitor has to wait. If the database spends
+          100 ms looking up A7, the main thread can be free.
         </p>
         <p>
-          The event loop coordinates what happens between callbacks. It can wait
-          for I/O when there is nothing to run. When a callback gets a turn,
-          JavaScript executes it on the same stack. The diagram shows only the
-          example's own frames and jobs. It skips Node internals and short calls
-          like <code>console.log</code>. Each step marks a decision or an
-          action. Use the slider to rewind or select a stage to jump ahead.
-        </p>
-        <h3>When does a promise handler enter the queue?</h3>
-        <p>
-          Choose <strong>Pending &amp; await</strong>. Stop at line 14. The seat
-          promise holds two reactions, the actions to take once a result is
-          available. One comes from <code>then</code>. The other remembers where
-          to resume <code>show()</code>. Neither can run yet.
+          How does Node remember to finish the first request? Your code starts
+          the lookup and tells Node how to handle the answer. It can then give
+          up the thread. When the answer arrives, Node needs a way to get back
+          to that work.
         </p>
         <p>
-          Now step to <code>resolve('A7')</code>. Both reactions move into the
-          microtask queue. The timer callback still has a line left, so it
-          prints <code>sent</code>. After it returns, the queue drains from left
-          to right. The audit runs first because it subscribed first. Then{' '}
-          <code>show()</code> resumes with the seat number.
+          That's the job of the <strong>event loop</strong>. An event is
+          something that happened, like a reply arriving or a timer becoming
+          due. The loop is the part of Node that repeatedly checks for ready
+          work, runs the associated functions and waits when there's nothing
+          ready. Waiting can mean sleeping until the operating system signals
+          activity, so an idle server can stay open without constantly using a
+          CPU.
         </p>
-        <h3>Which queue does Node check first?</h3>
         <p>
-          Choose <strong>Node I/O</strong>. Save the listing as{' '}
-          <code>order.cjs</code> and run <code>node order.cjs</code> to check
-          your prediction. Pause when the file callback returns. The timer,
-          immediate, tick and two microtasks are waiting. Use these rules at
-          that point.
-        </p>
-        <ol>
-          <li>
-            Node drains <code>process.nextTick</code> first at this callback
-            boundary. That is why <code>tick</code> appears just after{' '}
-            <code>read</code>.
-          </li>
-          <li>
-            V8 drains microtasks in the order they joined the queue. Swap lines
-            9 and 10 and replay. Only <code>then</code> and <code>micro</code>{' '}
-            trade places.
-          </li>
-          <li>
-            Node continues through the event loop. The immediate runs in the
-            check phase before the timer because both were scheduled inside this
-            I/O callback.
-          </li>
-        </ol>
-        <p>
-          Context matters. If a microtask schedules a tick, V8 finishes draining
-          the current microtasks before Node runs that tick. Top-level ES module
-          code already runs during microtask processing, so its order can differ
-          from a CommonJS script.
-        </p>
-        <blockquote>
-          A queue can starve the loop. If every microtask adds another
-          microtask, the queue may never empty. Repeatedly awaiting an already
-          fulfilled promise can keep a socket waiting. For small batches, yield
-          with <code>setImmediate</code> between batches. For sustained
-          computation, consider a worker.
-        </blockquote>
-        <p>
-          To compare this with a browser, step through{' '}
-          <a href="https://www.jsv9000.app/">JavaScript Visualizer 9000</a> and
-          watch{' '}
-          <a href="https://www.youtube.com/watch?v=eiC58R16hb8&amp;t=382s">
-            Lydia Hallie's microtask walkthrough at 6:22
-          </a>
-          . Both illustrate how queued work gets back onto the stack. In the
-          video, browser Web APIs handle the network request. Here Node handles
-          files and timers, and the extra nextTick queue belongs to Node.
+          To see when the loop gets control, start with a version of the booking
+          that finishes immediately. We'll add the wait afterwards.
         </p>
       </>
     ),
     concept: (
       <>
         <p>
-          A report takes 100 ms. A health check arrives 20 ms after it starts
-          and needs 10 ms of JavaScript. Sometimes the check finishes at 30 ms.
-          Sometimes it finishes at 110 ms. To predict which, ask who owns the
-          main thread during those first 100 ms.
+          Inside Node, <strong>V8</strong> is the engine that executes your
+          JavaScript. In this example, the word <em>script</em> means the code
+          outside the function. Each <code>console.log</code> prints one
+          message.
+        </p>
+        <pre>
+          <code>{`function book() {
+  console.log('booked')
+}
+book()
+console.log('end')`}</code>
+        </pre>
+        <p>
+          Defining <code>book</code> saves its instructions. The parentheses in{' '}
+          <code>book()</code> tell V8 to start running them. When the function
+          finishes, how does V8 know to come back and print <code>end</code>?
         </p>
         <p>
-          Node.js is a runtime. It combines an engine that executes JavaScript
-          with APIs that can talk to files, networks and the operating system.
-          Four parts matter for this request.
+          V8 keeps a record called a <strong>frame</strong> for each active
+          call. A frame includes the place to resume when a nested call returns.
+          The <strong>call stack</strong> puts the most recent call on top. Only
+          that top frame runs. A return removes it and uncovers the caller.
+        </p>
+        <figure className="backend-demo">
+          <figcaption>Read the stack from left to right over time</figcaption>
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs sm:text-sm">
+            {['Before the call', 'Inside book', 'After return'].map(
+              (label, i) => (
+                <div
+                  key={label}
+                  className="grid grid-rows-[auto_1fr_auto] gap-2"
+                >
+                  <span>{label}</span>
+                  <div className="flex min-h-24 flex-col justify-end gap-1 rounded-lg bg-(--bg) p-1.5 font-mono">
+                    {i === 1 && (
+                      <span className="rounded bg-(--mint) py-1.5 text-(--bg)">
+                        book()
+                      </span>
+                    )}
+                    <span
+                      className={
+                        'rounded py-1.5 ' +
+                        (i === 1 ? 'bg-(--line)' : 'bg-(--mint) text-(--bg)')
+                      }
+                    >
+                      script
+                    </span>
+                  </div>
+                  <span className="text-(--muted)">
+                    {['Call book', 'Print booked', 'Print end'][i]}
+                  </span>
+                </div>
+              ),
+            )}
+          </div>
+          <p>
+            Each column is the same stack at a different moment. The top frame
+            runs while the caller underneath waits.
+          </p>
+        </figure>
+        <p>
+          This is <strong>synchronous</strong> execution. The caller waits for
+          the call to return before continuing. Returning from{' '}
+          <code>book()</code> gives control back to the script. The event loop
+          still has to wait for that script to finish. What if we want some work
+          to happen after the script finishes?
+        </p>
+      </>
+    ),
+    callbacks: (
+      <>
+        <p>
+          The ticket site needs to send a confirmation. Different callers may
+          want an email or a text message. We can let the caller choose by
+          passing a function into <code>book</code>.
+        </p>
+        <p>
+          A <strong>callback</strong> is a function you give to other code to
+          call. In <code>book(email)</code>, the name <code>email</code> passes
+          the function itself. Inside <code>book</code> we call that same
+          function <code>notify</code>. Writing <code>notify()</code> runs it
+          immediately. A callback can be synchronous.
+        </p>
+        <h3>What changes if we hand the function to Node?</h3>
+        <p>
+          A <strong>timer</strong> lets you ask Node to call a function after a
+          delay. For example, you might send a reminder if a customer leaves a
+          booking unfinished. Here we'll use the shortest delay to isolate what
+          scheduling does. The messages stand in for the real operations.
+        </p>
+        <p>
+          In <code>setTimeout(notify, 0)</code>, the function goes to Node's
+          timer system. Node records the function and when it becomes eligible.
+          The setup call returns straight away. The callback runs in a later
+          turn. That's <strong>asynchronous</strong> execution. Compare the
+          highlighted line in the two versions.
+        </p>
+        <CallbackTiming />
+        <p>
+          Node.js 22 treats a zero delay as a minimum of 1 ms. Suppose the
+          script keeps calculating for another 50 ms. After 1 ms the timer can
+          be due, but V8 is still busy. Once the script returns, the event loop
+          can give the timer a turn. Node calls the saved function, creating a
+          fresh frame for it. <strong>Ready</strong> means the wait condition is
+          satisfied. <strong>Running</strong> means the function is on top of
+          the stack.
+        </p>
+        <Recall
+          question="If you change the delay to 500 ms, does the script also wait 500 ms to print end?"
+          answer="No. Only the earliest time for the email changes. Setting up the timer returns immediately, so the script can print end while Node tracks the delay."
+        />
+      </>
+    ),
+    promises: (
+      <>
+        <p>
+          A timer works when you know how long to wait. For seat A7 we have a
+          different problem. The database might answer in 5 ms or 500 ms. We
+          need to continue when the result exists. Guessing a delay could show
+          the customer an answer too early.
+        </p>
+        <p>
+          A <strong>promise</strong> is a JavaScript object that represents the
+          outcome of an operation. It starts <strong>pending</strong>. It can
+          become <strong>fulfilled</strong> with a value such as A7, or{' '}
+          <strong>rejected</strong> with a reason such as a connection error.
+          Once either happens, the outcome is fixed. We call that{' '}
+          <strong>settled</strong>. The database does the lookup. The promise
+          gives your code a way to receive its outcome.
+        </p>
+        <h3>Where does the function passed to then go?</h3>
+        <p>
+          Assume the seat is already in memory. We can use{' '}
+          <code>Promise.resolve('A7')</code> to create a fulfilled promise.
+          Calling <code>then</code> registers a callback to receive the value.
+          We call this function the fulfillment handler. The expression{' '}
+          <code>id =&gt; console.log(id)</code> is a function that takes the
+          seat ID and prints it.
+        </p>
+        <pre>
+          <code>{`const seat = Promise.resolve('A7')
+seat.then(id => console.log(id))
+console.log('end')`}</code>
+        </pre>
+        <p>
+          This prints <code>end</code> and then <code>A7</code>. The value
+          exists on the first line. Why wait? Promise handlers always run
+          asynchronously, so the caller can finish setting up its own state
+          whether the result came from memory or a slow database.
+        </p>
+        <p>
+          V8 schedules the handler as a <strong>microtask</strong>, a job to run
+          after the current JavaScript finishes. A <strong>queue</strong> holds
+          jobs in the order they arrived. The first one in runs first. Here the
+          script prints <code>end</code> and returns. V8 then runs the queued
+          handler with A7.
+        </p>
+        <p>
+          With a pending promise, <code>then</code> stores the handler on the
+          promise. This saved instruction is called a <strong>reaction</strong>.
+          It can wait there for seconds without taking a turn on the stack.
+          Fulfillment puts the success reaction into the microtask queue.
+          Rejection schedules the corresponding error handling.
+        </p>
+        <h3>Why does a later promise handler beat an earlier timer?</h3>
+        <p>
+          Let's add a record of the booking to an audit log. This time the timer
+          handles the email and a promise handler records the audit. The empty
+          parentheses in <code>() =&gt; ...</code> mean the function needs no
+          arguments.
+        </p>
+        <pre>
+          <code>{`setTimeout(() => console.log('email'), 0)
+Promise.resolve().then(() => console.log('audit'))
+console.log('booked')`}</code>
+        </pre>
+        <p>
+          The timer registers with Node. The promise queues a microtask in V8.
+          The script prints <code>booked</code> and returns. At this point Node
+          gives V8 a chance to empty its microtask queue before processing
+          timers. That moment is called a <strong>microtask checkpoint</strong>.
+          So <code>audit</code> prints before <code>email</code> even if the
+          timer is due. The two callbacks were waiting in different places.
+        </p>
+        <Recall
+          question="What if the promise is still pending when the email timer fires?"
+          answer="The email can print first. There is no audit microtask yet. The promise must fulfill before V8 can queue that handler."
+        />
+      </>
+    ),
+    await: (
+      <>
+        <p>
+          A booking page needs the seat ID before it can display the ticket.
+          With <code>then</code> you put the display code inside a callback.
+          With <code>await</code> you can write it on the next line and let V8
+          remember where to continue.
+        </p>
+        <pre>
+          <code>{`async function show(seat) {
+  const id = await seat
+  console.log(id)
+}
+show(Promise.resolve('A7'))
+console.log('end')`}</code>
+        </pre>
+        <p>
+          Marking a function <code>async</code> makes it return a promise.
+          Calling <code>show</code> still starts it immediately. At{' '}
+          <code>await</code>, V8 saves the function's local state and the place
+          to resume. That remaining work is the <strong>continuation</strong>.
+          The function leaves the stack, so its caller can print{' '}
+          <code>end</code>.
+        </p>
+        <p>
+          Even with A7 already available, the continuation runs as a microtask.
+          It resumes the function, assigns A7 to <code>id</code> and prints it.
+          If the promise rejects, execution resumes by throwing at the{' '}
+          <code>await</code> expression, where a surrounding{' '}
+          <code>try/catch</code> can handle the error.
+        </p>
+        <h3>What if the lookup really takes time?</h3>
+        <p>
+          Keep the <code>show</code> definition and replace the two lines after
+          it with this code.
+        </p>
+        <pre>
+          <code>{`const seat = new Promise(resolve => {
+  setTimeout(() => {
+    resolve('A7')
+    console.log('sent')
+  }, 10)
+})
+show(seat)
+console.log('end')`}</code>
+        </pre>
+        <p>
+          The function inside <code>new Promise</code>, called the{' '}
+          <strong>executor</strong>, runs immediately. Here it starts a timer to
+          simulate a database. JavaScript supplies <code>resolve</code>, a
+          function the executor can use to provide the result. Until the timer
+          calls it, the promise stays pending, so the continuation waits on the
+          promise.
+        </p>
+        <p>
+          First the script prints <code>end</code>. Later the timer callback
+          calls <code>resolve('A7')</code>. That fulfills the promise and queues
+          the continuation. The timer callback still owns the stack, so it
+          prints <code>sent</code>. Only then can the continuation print{' '}
+          <code>A7</code>. The <code>await</code> paused one function. The
+          thread remained available to run the timer that produced the answer.
+        </p>
+        <h3>What if two functions need the same seat?</h3>
+        <p>
+          Suppose we also need to record who saw the seat. Just before calling{' '}
+          <code>show(seat)</code>, add{' '}
+          <code>seat.then(() =&gt; console.log('audit'))</code>. Both functions
+          now depend on one lookup.
+        </p>
+        <p>
+          The pending promise saves the audit handler first. When{' '}
+          <code>show</code> reaches <code>await</code>, the same promise saves
+          the continuation second. When A7 arrives, V8 queues both jobs in that
+          order. The timer finishes printing <code>sent</code>, then the audit
+          handler prints <code>audit</code>, then <code>show</code> prints{' '}
+          <code>A7</code>.
+        </p>
+        <Recall
+          question="What changes if you move the audit subscription just after the call to show?"
+          answer="The lookup still runs once. Now show reaches await first, so its continuation joins the queue first when the seat becomes available. The output becomes end, sent, A7, audit."
+        />
+        <p>
+          For more practice, follow a{' '}
+          <Link to="/article/learn-nodejs-promises">
+            promise through a rejection
+          </Link>{' '}
+          or compare{' '}
+          <Link to="/article/learn-nodejs-async-await">
+            two ways to await seat lookups
+          </Link>
+          .
+        </p>
+      </>
+    ),
+    phases: (
+      <>
+        <p>
+          So far, one timer supplied the result. A real server can have many
+          things ready at once. How does a database reply get a turn alongside a
+          file read and an expired timer?
+        </p>
+        <h3>Where the waiting happens</h3>
+        <p>
+          Reading a file or receiving a database reply is <strong>input</strong>
+          . Sending a query is <strong>output</strong>. Developers call these
+          operations <strong>I/O</strong>. Node uses a library called{' '}
+          <strong>libuv</strong> to run the event loop and coordinate I/O with
+          the operating system.
         </p>
         <ul>
           <li>
-            <strong>V8</strong> executes JavaScript and manages memory. The call
-            stack tracks the functions running on a thread. An ordinary callback
-            runs until it returns or throws. An async function can also suspend
-            at an await.
+            <strong>Network.</strong> A database driver is the library your
+            application uses to talk to a database. It sends a query over a
+            socket, a connection to the database server. PostgreSQL runs the
+            query. The operating system tells Node when the socket has activity.
+            One loop can monitor many connections without reserving a worker for
+            each one.
           </li>
           <li>
-            <strong>Node's APIs</strong> connect JavaScript to native
-            operations. A database driver uses the network API to send a query
-            to PostgreSQL. The database server executes the SQL.
-          </li>
-          <li>
-            <strong>libuv and the operating system</strong> monitor sockets and
-            tell Node when work is ready. The event loop coordinates callbacks.
-            One loop can watch many connections.
-          </li>
-          <li>
-            <strong>The libuv worker pool</strong> handles work such as
-            asynchronous file reads, some DNS lookups and compression. A typical
-            socket query does not reserve a pool thread. Explicit JavaScript{' '}
-            <Link to="/article/learn-nodejs-worker-threads">
-              worker threads
-            </Link>{' '}
-            serve a different purpose.
+            <strong>Files.</strong> For an asynchronous file read, libuv can ask
+            a thread in its <strong>worker pool</strong> to do the blocking
+            work. This group of threads also handles some DNS lookups and
+            compression. The completion comes back to the loop. Your JavaScript
+            callback runs on the main thread.
           </li>
         </ul>
+        <h3>How the loop takes turns</h3>
+        <p>
+          Each <strong>phase</strong> is a part of the loop devoted to a
+          category of work. Follow a file read through Node.js 22. Suppose its
+          JavaScript callback schedules both an immediate and a timer.
+        </p>
+        <ol>
+          <li>
+            <strong>Poll.</strong> The loop checks for I/O and can wait here
+            when there's nothing else to run. When the read completes, Node can
+            run our file callback. Inside it, <code>setImmediate(fn)</code>{' '}
+            requests a turn for <code>fn</code> after poll.
+          </li>
+          <li>
+            <strong>Check.</strong> Node calls the functions scheduled with{' '}
+            <code>setImmediate</code>. This is useful when you've processed a
+            batch of rows and want to let the loop handle I/O between batches.
+          </li>
+          <li>
+            <strong>Timers.</strong> In this example the timer callback gets its
+            chance after check, once the delay has elapsed. Node can wait longer
+            if other JavaScript is running.
+          </li>
+        </ol>
+        <p>
+          This order holds when you schedule both functions inside the same I/O
+          callback. Schedule the same pair at the top of a script and the order
+          can vary with timing. Avoid relying on a fixed winner there.
+        </p>
+        <details className="practice-answer">
+          <summary>What else happens on a trip around the loop?</summary>
+          <p>
+            After check, Node handles some close notifications, such as a socket
+            closing abruptly. In a normal Node.js 22 iteration, libuv processes
+            timers after poll and check. On the way back to poll, pending
+            callbacks handle some deferred system events, then internal idle and
+            prepare hooks run. A phase can have no work.
+          </p>
+          <p>
+            An active server, a file operation or a referenced timer can keep
+            the loop alive. A pending promise by itself cannot. Without a source
+            of future events, Node can exit.
+          </p>
+        </details>
+        <h3>Who gets a turn between callbacks?</h3>
+        <p>
+          Node also needs a way to defer a call until the current function and
+          its callers have returned. For example, a library that finds a seat in
+          memory may still want to give the caller time to attach a listener
+          before it announces the result.
+        </p>
+        <p>
+          <code>process.nextTick(fn)</code> adds <code>fn</code> to a special
+          queue owned by Node. At the end of our file callback, Node empties
+          that queue first. Then V8 runs its microtasks. Only after that can the
+          loop move on to other callbacks. The name <code>nextTick</code> can be
+          misleading because the function can run within the same loop
+          iteration.
+        </p>
+        <p>
+          <code>queueMicrotask(fn)</code> puts a function directly into V8's
+          microtask queue. Use it when you want the same scheduling as a promise
+          handler without creating a promise. If you queue it before a handler
+          on a fulfilled promise, it runs first. Reverse those two calls and
+          their order reverses.
+        </p>
+        <pre>
+          <code>{`setTimeout(() => {
+  queueMicrotask(() => console.log('audit'))
+  process.nextTick(() => console.log('tick'))
+  console.log('sent')
+}, 0)`}</code>
+        </pre>
+        <p>
+          Start inside the timer. Both scheduling calls return, so the timer
+          prints <code>sent</code>. Returning from this callback hands control
+          to Node. Its queue produces <code>tick</code> before V8's queue
+          produces <code>audit</code>. The order within a queue only matters
+          after you know which queue Node will process.
+        </p>
+        <details className="practice-answer">
+          <summary>Does nextTick always run before promises?</summary>
+          <p>
+            The starting point matters. If a microtask schedules a tick, V8
+            finishes draining its current microtasks before Node processes the
+            tick. Top-level ES module code runs during microtask processing, so
+            moving code from a CommonJS script to an ES module can change the
+            order.
+          </p>
+          <p>
+            A microtask can add another microtask. If that continues forever,
+            Node never gets back to the next I/O callback. This is called{' '}
+            <strong>starvation</strong>. Repeatedly awaiting a fulfilled promise
+            can cause the same delay. For sustained computation, consider a{' '}
+            <Link to="/article/learn-nodejs-worker-threads">
+              JavaScript worker thread
+            </Link>
+            , which can execute JavaScript independently of the main thread.
+          </p>
+        </details>
+      </>
+    ),
+    practice: (
+      <>
+        <p>
+          Start with <strong>Timer vs promise</strong>. At each pause, ask which
+          function is running, what is waiting and what would make it ready.
+        </p>
+        <p>
+          Each step highlights the relevant code. The stack shows who has
+          control. The Node APIs panel shows what Node is tracking. A queue
+          shows what is ready to run, with the oldest job on the left. Short
+          calls such as <code>console.log</code> and Node internals are omitted.
+        </p>
+        <p>
+          Press <strong>Step</strong> until the program prints{' '}
+          <code>booked</code>. Look under <code>book()</code>. The script still
+          has to print <code>end</code>. Watch for the first moment when the
+          stack is empty. Which job can run then?
+        </p>
+        <EventLoopLab />
+        <Recall
+          question="Why did audit run before email?"
+          answer="The script returned, so V8 could run the queued audit handler before Node processed timers. Registering the email timer first gave it no priority over the microtask."
+        />
+        <h3>Follow a pending promise</h3>
+        <ol>
+          <li>
+            Choose <strong>Pending &amp; await</strong>. Jump to{' '}
+            <strong>Suspend</strong>, then step to line 14.
+          </li>
+          <li>
+            Find <code>audit</code> and <code>resume</code> on the seat promise.
+            Check that the microtask queue is empty.
+          </li>
+          <li>
+            Step to <code>resolve('A7')</code>. Watch both jobs move. Before
+            stepping again, identify the function that still has to print{' '}
+            <code>sent</code>.
+          </li>
+        </ol>
+        <h3>Compare two queue orders</h3>
+        <ol>
+          <li>
+            Choose <strong>Node I/O</strong>. The program reads its own file.
+            Jump to <strong>nextTick</strong>, just after the file callback
+            returns.
+          </li>
+          <li>
+            Inspect the queues and predict the next three messages. Step through
+            them to check your prediction.
+          </li>
+          <li>
+            Swap lines 9 and 10 and jump to <strong>nextTick</strong> again.
+            Compare the two microtasks. Which queue stayed the same?
+          </li>
+        </ol>
+        <Recall
+          question="Why does tick keep its place?"
+          answer="Node drains its own nextTick queue first at this callback boundary. Swapping the two lines changes only the order of then and micro within V8's microtask queue."
+        />
+        <p>
+          To check the simulation, save a listing using the filename shown above
+          it and run it with Node.js 22, for example <code>node order.cjs</code>
+          . The <code>.cjs</code> extension tells Node to run a CommonJS script.
+        </p>
+        <p>
+          For a browser comparison, try{' '}
+          <a href="https://www.jsv9000.app/">JavaScript Visualizer 9000</a> and
+          watch{' '}
+          <a href="https://www.youtube.com/watch?v=eiC58R16hb8&amp;t=382s">
+            Lydia Hallie's microtask walkthrough at 6:22
+          </a>
+          . The browser uses Web APIs for network requests. You can reuse the
+          reasoning about the stack and promise handlers. Node adds its own
+          phases and nextTick queue.
+        </p>
+      </>
+    ),
+    experiment: (
+      <>
+        <p>
+          Back to the ticket site. While a customer waits for seat A7, a second
+          request arrives. We'll use a health check, a small request that tests
+          whether the server can respond. The report below lists available
+          seats.
+        </p>
         <pre>
           <code>{`async function report(db, sql) {
   const result = await db.query(sql)
@@ -200,100 +607,37 @@ const content: Content = {
 }`}</code>
         </pre>
         <p>
-          First, JavaScript calls the driver. It returns a promise representing
-          the eventual result. At <code>await</code>, the function suspends.
-          Once the current stack clears, Node can handle another request while
-          the database works.
+          The driver sends the query and returns a promise. At{' '}
+          <code>await</code> the function suspends. Node can run the health
+          check while PostgreSQL works. Later the driver receives the reply and
+          fulfills the promise. The continuation calls{' '}
+          <code>JSON.stringify</code> to turn the rows into text. This
+          calculation occupies the main thread until it finishes.
         </p>
         <p>
-          Later, the driver receives the reply and resolves the promise. V8
-          schedules the continuation as a microtask. The function resumes on the
-          same thread. Turning a large result into JSON occupies that thread
-          again. The word <code>async</code> does not move the conversion
-          elsewhere.
+          Compare two runs that isolate each cost. Choose{' '}
+          <strong>Wait for I/O</strong> and step to 20 ms. The green health
+          check can run while the report waits. Now choose{' '}
+          <strong>Run JavaScript</strong> and step to 20 ms again. The health
+          check has arrived, but the report is still using the thread.
         </p>
-      </>
-    ),
-    experiment: (
-      <>
-        <ol>
-          <li>
-            Play the database case. Pause at 20 ms or use the arrows. Find the
-            green health check and the purple report.
-          </li>
-          <li>
-            Choose Run JavaScript. Step to 20 ms again. Where is the health
-            check waiting?
-          </li>
-          <li>
-            Continue to 100 ms. Compare the arrival, start and reply times.
-          </li>
-        </ol>
         <EventLoopWalkthrough />
         <p>
-          The two runs isolate the two parts of the handler. The first models a
-          100 ms database wait. The second models 100 ms of uninterrupted
-          computation. The check itself always takes 10 ms. In the second run it
-          waits 80 ms, so its latency is 90 ms.
-        </p>
-      </>
-    ),
-    phases: (
-      <>
-        <p>
-          When several operations become ready together, Node needs rules for
-          choosing what runs next. A <strong>phase</strong> is a part of the
-          loop that handles a category of work. Start the tour at poll because
-          that is where the network reply matters.
-        </p>
-        <ol>
-          <li>
-            <strong>Poll.</strong> libuv checks for I/O events and can wait if
-            nothing is ready. Node runs many I/O callbacks here. A long callback
-            can delay everything behind it.
-          </li>
-          <li>
-            <strong>Check.</strong> Callbacks registered with{' '}
-            <code>setImmediate</code> get a turn after poll. This is useful when
-            you want to let the loop process I/O between chunks of work.
-          </li>
-          <li>
-            <strong>Close callbacks.</strong> Some handles, such as an abruptly
-            destroyed socket, deliver close notifications here.
-          </li>
-          <li>
-            <strong>Timers.</strong> Node runs eligible timeout and interval
-            callbacks. The delay sets a threshold. A busy loop can deliver a
-            callback much later.
-          </li>
-          <li>
-            <strong>Pending callbacks and internal preparation.</strong> Some
-            deferred system callbacks run on the next iteration. Internal idle
-            and prepare hooks precede the next poll.
-          </li>
-        </ol>
-        <p>
-          This is a cycle. A phase can have no callbacks. On Node.js 22, libuv
-          normally processes timers after poll in each iteration. At the top
-          level of a script, never rely on a fixed order between{' '}
-          <code>setTimeout(fn, 0)</code> and <code>setImmediate(fn)</code>. That
-          is why the file example schedules both inside the same I/O callback.
-        </p>
-        <p>
-          A pending promise alone will not keep a process alive. An open server,
-          an active file request or a referenced timer can keep the loop
-          running. That distinction matters when a script ends before a promise
-          you expected to finish.
+          With a 100 ms database wait, the check starts at 20 ms and finishes at
+          30 ms. With 100 ms of JavaScript, it waits 80 ms and finishes at 110
+          ms. The check itself always needs 10 ms. To explain the extra 80 ms,
+          identify who had the thread when the check arrived.
         </p>
       </>
     ),
     diagnosis: (
       <>
         <p>
-          Suppose SQL takes 15 ms but clients wait 400 ms. Compare the query
-          time, time spent waiting for a database connection, time spent
-          formatting the response and delays seen by unrelated requests. The
-          same slow endpoint can have different causes.
+          Suppose the database reports that the seat query took 15 ms but
+          customers waited 400 ms. Compare the query time, time spent waiting
+          for a database connection, time spent formatting the response and
+          delays seen by unrelated requests. The same slow endpoint can have
+          different causes.
         </p>
         <ul>
           <li>
@@ -307,20 +651,38 @@ const content: Content = {
             compression can compete with reads.
           </li>
           <li>
-            <strong>Only database operations slow down.</strong> Inspect the
-            driver pool and database. Four pending promises can share one
-            connection that executes one query at a time.
+            <strong>Only database operations slow down.</strong> The driver
+            reuses a group of connections called a pool. If only one is
+            available and it runs one query at a time, three of four lookups may
+            be waiting for that connection.
           </li>
         </ul>
+        <details className="practice-answer">
+          <summary>How can I measure event loop delay in a service?</summary>
+          <p>
+            Node's <code>monitorEventLoopDelay</code> in{' '}
+            <code>node:perf_hooks</code> uses a repeating timer to measure how
+            late the loop gets to it. Collect samples while the server is
+            handling typical traffic. The 99th percentile is the value at or
+            below which about 99% of the samples fall. Divide that number by one
+            million to convert nanoseconds to milliseconds.
+          </p>
+          <p>
+            A spike tells you the timer had to wait. To find out what was
+            running then, capture a CPU profile, a record of which functions
+            were using processor time.
+          </p>
+        </details>
         <p>
-          In a running service, <code>monitorEventLoopDelay</code> from{' '}
-          <code>node:perf_hooks</code> measures scheduling delays. Sample under
-          a representative workload. Divide the histogram's 99th percentile by
-          one million to convert nanoseconds to milliseconds. Use a CPU profile
-          to investigate what ran during spikes.
-        </p>
-        <p>
-          Read more in the Node.js guides to{' '}
+          Review the MDN explanations of{' '}
+          <a href="https://developer.mozilla.org/en-US/docs/Glossary/Callback_function">
+            callbacks
+          </a>{' '}
+          and{' '}
+          <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await">
+            await
+          </a>
+          . Read more in the Node.js guides to{' '}
           <a href="https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick">
             loop phases
           </a>
