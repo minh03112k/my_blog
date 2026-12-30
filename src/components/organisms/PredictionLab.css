@@ -1,0 +1,92 @@
+.script {
+  margin: 1rem 0;
+  background: #111119;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+}
+
+.script > fieldset {
+  display: flex;
+  padding: 0.625rem;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.prediction button {
+  font-size: 0.875rem;
+  border-radius: 0.5rem;
+  padding: 0.625rem 1rem;
+  color: var(--muted);
+  font-weight: 550;
+}
+
+.prediction button:hover {
+  color: var(--text);
+}
+
+.prediction button[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--violet);
+  box-shadow: inset 0 0 0 1px var(--violet);
+}
+
+.script pre {
+  font-size: 0.875rem;
+  color: var(--mint);
+  padding: 1.25rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.output-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.output-options button {
+  flex: 1 1 auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.prediction-result {
+  border-left: 2px solid var(--mint);
+  padding-left: 1rem;
+  margin-top: 1.25rem;
+}
+
+.prediction-result pre {
+  color: var(--mint);
+  margin: 0.4rem 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.prediction .run-locally {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}
+
+.run-locally a {
+  color: var(--violet);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.run-locally code {
+  color: var(--text);
+}
+
+@media (max-width: 36rem) {
+  .prediction button {
+    padding-inline: 0.75rem;
+  }
+  .script pre {
+    padding: 1rem;
+    font-size: 0.8125rem;
+  }
+}

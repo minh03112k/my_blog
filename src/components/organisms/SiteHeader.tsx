@@ -33,6 +33,12 @@ export function SiteHeader({
           </NavLink>
           <NavLink
             className={({ isActive }) => (isActive ? 'nav-active' : '')}
+            to="/training"
+          >
+            Training
+          </NavLink>
+          <NavLink
+            className={({ isActive }) => (isActive ? 'nav-active' : '')}
             to="/about"
           >
             About

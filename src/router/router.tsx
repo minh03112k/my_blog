@@ -12,6 +12,13 @@ export const router = createHashRouter([
       { index: true, Component: HomePage },
       { path: 'about', Component: AboutPage },
       {
+        path: 'training/:day?',
+        lazy: async () => {
+          const { TrainingPage } = await import('../pages/TrainingPage')
+          return { Component: TrainingPage }
+        },
+      },
+      {
         path: 'article/:slug',
         lazy: async () => {
           const { ArticleRoute } = await import('./ArticleRoute')

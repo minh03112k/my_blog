@@ -72,3 +72,22 @@ header {
   height: 0.125rem;
   background: var(--violet);
 }
+
+@media (max-width: 30rem) {
+  .header-inner {
+    padding: 0 1rem;
+  }
+
+  .header-inner nav {
+    gap: 0.875rem;
+    font-size: 0.8125rem;
+  }
+
+  .brand {
+    font-size: 1.25rem;
+  }
+
+  .brand-icon {
+    display: none;
+  }
+}

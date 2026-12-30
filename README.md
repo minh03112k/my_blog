@@ -100,6 +100,12 @@ Atoms are UI primitives. Molecules compose primitives into reusable controls and
 
 The homepage uses a text-first, single-column article index. Titles, summaries, dates, and categories replace cover previews. The index and its controls use Tailwind utilities; Markdown reading styles remain in `styles/blog.css`. Articles do not require cover images or illustration metadata.
 
+## My Learning Training
+
+Open **Training** at `#/training` for the Week 1 JavaScript and Node.js plan. Each of the seven days has a direct link such as `#/training/day-1`. Switch between two examples, predict the output and compare your answer with the explanation. Download the selected script and run the command shown beside it with Node.js 22. The first example uses `node day-1-case-1.mjs`.
+
+Each day includes one REST API exercise and one data migration exercise. Open **Check your work** to see the expected results. Edit the lessons in `src/data/training-week.ts`. Their order defines the day URLs. Keep them outside the article collection so they stay out of notebook search and filters.
+
 ## Backend foundations
 
 Open `#/article/backend-foundations` for the learning path. Each lesson has a short example, a guided experiment and a recall question. The **Learn first** and **Interview** links connect each pair in both directions. The lesson order is independent of the interview order.
