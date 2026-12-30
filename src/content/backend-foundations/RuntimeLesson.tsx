@@ -4,6 +4,18 @@ import {
   CallbackTiming,
   EventLoopLab,
 } from '../../components/organisms/EventLoopLab'
+import {
+  LoopCycle,
+  StackFrames,
+  CallbackChoice,
+  TimerThreshold,
+  PromiseOutcomes,
+  MicrotaskQueue,
+  AwaitTimeline,
+  LoopPhases,
+  TickOrder,
+  LoopDelay,
+} from '../../components/organisms/EventLoopFigures'
 import { EventLoopWalkthrough } from '../../components/organisms/EventLoopWalkthrough'
 import {
   PromiseChain,
@@ -79,6 +91,7 @@ const content: Content = {
           checks for work it can run, calls the functions that handle that work
           and waits when nothing is ready.
         </Definition>
+        <LoopCycle />
         <p>
           An <strong>event</strong> is something the program can respond to,
           such as a new request or a reply from a database. A{' '}
@@ -136,6 +149,7 @@ const content: Content = {
           on a thread. The most recent call sits on top. When it returns,
           execution continues in the call underneath.
         </Definition>
+        <StackFrames />
         <p>
           Inside Node, <strong>V8</strong> is the engine that executes your
           JavaScript. It keeps a record called a <strong>frame</strong> for each
@@ -159,43 +173,6 @@ console.log('end')`}</code>
           <code>book()</code> above the script. When the function returns, V8
           removes its frame. The script can now print <code>end</code>.
         </p>
-        <figure className="backend-demo">
-          <figcaption>Read the stack from left to right over time</figcaption>
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs sm:text-sm">
-            {['Before the call', 'Inside book', 'After return'].map(
-              (label, i) => (
-                <div
-                  key={label}
-                  className="grid grid-rows-[auto_1fr_auto] gap-2"
-                >
-                  <span>{label}</span>
-                  <div className="flex min-h-24 flex-col justify-end gap-1 rounded-lg bg-(--bg) p-1.5 font-mono">
-                    {i === 1 && (
-                      <span className="rounded bg-(--mint) py-1.5 text-(--bg)">
-                        book()
-                      </span>
-                    )}
-                    <span
-                      className={
-                        'rounded py-1.5 ' +
-                        (i === 1 ? 'bg-(--line)' : 'bg-(--mint) text-(--bg)')
-                      }
-                    >
-                      script
-                    </span>
-                  </div>
-                  <span className="text-(--muted)">
-                    {['Call book', 'Print booked', 'Print end'][i]}
-                  </span>
-                </div>
-              ),
-            )}
-          </div>
-          <p>
-            Each column is the same stack at a different moment. The top frame
-            runs while the caller underneath waits.
-          </p>
-        </figure>
         <p>
           This is <strong>synchronous</strong> execution. The caller waits for
           the call to return before continuing. Returning from{' '}
@@ -211,6 +188,7 @@ console.log('end')`}</code>
           A <strong>callback</strong> is a function you pass to other code so
           that the other code can call it. The receiver decides when to call it.
         </Definition>
+        <CallbackChoice />
         <p>
           The ticket site needs to send a confirmation. Different callers may
           want an email or a text message. We can let the caller choose by
@@ -231,6 +209,7 @@ console.log('end')`}</code>
           a minimum delay. The delay determines when the callback becomes
           eligible. The event loop determines when it runs.
         </Definition>
+        <TimerThreshold />
         <p>
           For example, you might send a reminder if a customer leaves a booking
           unfinished. Here we'll use the shortest delay to isolate what
@@ -267,6 +246,7 @@ console.log('end')`}</code>
           eventual outcome of an operation. It lets you specify what to do when
           the operation succeeds or fails.
         </Definition>
+        <PromiseOutcomes />
         <p>
           A timer works when you know how long to wait. For seat A7 we have a
           different problem. The database might answer in 5 ms or 500 ms. We
@@ -310,6 +290,7 @@ console.log('end')`}</code>
           current code finishes and before the event loop moves on to the next
           ordinary callback. A promise handler is one example.
         </Definition>
+        <MicrotaskQueue />
         <p>
           A <strong>queue</strong> is a waiting list. The first job added is the
           first one taken out. V8 keeps a <strong>microtask queue</strong> for
@@ -363,6 +344,7 @@ console.log('booked')`}</code>
           result is available or an error occurs. Other code can run on the same
           thread while the function is paused.
         </Definition>
+        <AwaitTimeline />
         <p>
           A booking page needs the seat ID before it can display the ticket.
           With <code>then</code> you put the display code inside a callback.
@@ -462,6 +444,7 @@ console.log('end')`}</code>
           <strong>iteration</strong>. A phase can run several callbacks or have
           nothing to do on that trip.
         </Definition>
+        <LoopPhases />
         <p>
           So far, one timer supplied the result. A real server can have many
           things ready at once. How does a database reply get a turn alongside a
@@ -544,6 +527,7 @@ console.log('end')`}</code>
           callback in a special queue. Node checks this queue after the current
           JavaScript returns to Node, before moving on to the next phase.
         </Definition>
+        <TickOrder />
         <p>
           A library might already have seat A7 in memory. If it announces the
           result immediately, the caller could miss it. Waiting until the caller
@@ -722,6 +706,7 @@ console.log('end')`}</code>
           because the event loop cannot get to it yet. If a timer is due at 10
           ms and runs at 35 ms, it ran 25 ms late.
         </Definition>
+        <LoopDelay />
         <p>
           Suppose the database reports that the seat query took 15 ms but
           customers waited 400 ms. Compare the query time, time spent waiting
