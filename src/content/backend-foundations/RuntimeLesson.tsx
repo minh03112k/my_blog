@@ -4,6 +4,7 @@ import {
   CallbackTiming,
   EventLoopLab,
 } from '../../components/organisms/EventLoopLab'
+import { ThreadTimeline } from '../../components/organisms/ThreadTimeline'
 import { BookingRequests } from '../../components/organisms/BookingRequests'
 import {
   StackFrames,
@@ -129,11 +130,115 @@ const content: Content = {
           after both visitors have their answers.
         </p>
         <p>
-          What if the first request spends 100 ms calculating prices in
-          JavaScript? The main thread stays busy. The second request can reach
-          the machine, but the loop cannot interrupt the calculation to run the
-          chart function.
+          Pause at step 6. A and B both need an answer. Only B is running
+          JavaScript. The next diagram shows{' '}
+          <Link to="/article/learn-nodejs-event-loop?section=concurrency">
+            how one thread serves both visitors
+          </Link>{' '}
+          on a timeline.
         </p>
+      </>
+    ),
+    concurrency: (
+      <>
+        <Definition>
+          A <strong>thread</strong> is one sequence of instructions a computer
+          executes. When people call Node.js <strong>single-threaded</strong>,
+          they mean that by default your server runs its JavaScript on one main
+          thread. It can run code for A or B at a given instant, even when both
+          requests are unfinished.
+        </Definition>
+        <p>
+          <strong>Concurrency</strong> means tasks can make progress over the
+          same period. <strong>Parallelism</strong> means work actually runs at
+          the same instant. Two browser requests can overlap even if their
+          JavaScript takes turns. Meanwhile, the database can run a query on its
+          own processor at the same instant Node runs JavaScript.
+        </p>
+        <h3>Where does A go while B runs?</h3>
+        <p>
+          Browser A asked about seat A7. Browser B wants the seating chart.
+          While the database checks the seat, the server keeps A’s connection
+          open. The code that talks to the database remembers which function to
+          call when the result arrives. That function keeps a reference to A’s
+          response, so it knows where to send the answer. Those records take up
+          memory without using a JavaScript thread to wait.
+        </p>
+        <p>
+          This is <strong>non-blocking input/output (I/O)</strong>. The server
+          starts a network operation and gets control back before the operation
+          finishes. The operating system watches the network connections. When
+          B’s request arrives, the loop can run B’s code. Later, it can handle
+          the database reply for A. This is why one JavaScript thread can serve
+          many connected clients when most of them are waiting.
+        </p>
+        <h3>What would a server with two threads do?</h3>
+        <p>
+          Compare the same two requests on Node.js and a Java server using
+          Apache Tomcat with two available request threads. In this example
+          Tomcat uses <strong>blocking I/O</strong>. Thread 1 stays assigned to
+          A until the database replies. It can sleep during that wait, but it
+          cannot take B. Thread 2 handles B.
+        </p>
+        <p>
+          A arrives at 0 ms and B arrives at 30 ms. Start at{' '}
+          <strong>40 ms</strong>. The white markers show the same instant on
+          every row. Stripes mean waiting. Switch to{' '}
+          <strong>CPU calculation</strong> to replace the database lookup with
+          100 ms of price calculations on the server’s processor.
+        </p>
+        <ThreadTimeline />
+        <h3>Why does a calculation change the answer?</h3>
+        <p>
+          In the database example, A uses the main thread for 10 ms to start the
+          query and 10 ms to send the reply. The request lasts 120 ms, but it
+          needs only 20 ms of JavaScript. B can use the gap.
+        </p>
+        <p>
+          Now A spends the middle 100 ms calculating a ticket price in
+          JavaScript. The event loop shares that thread, so it cannot interrupt
+          A to run B. B waits from 30 to 120 ms, then needs 20 ms for the chart.
+          Even if you declare the price function <code>async</code>, the
+          calculation still runs on that thread.
+        </p>
+        <p>
+          With two Tomcat threads, the operating system can run A and B on
+          separate processor cores. If the server has only one logical CPU
+          available, the operating system gives each thread a turn. The two
+          requests still make progress over the same period, but their code
+          cannot run in parallel.
+        </p>
+        <h3>Is this a difference between languages?</h3>
+        <p>
+          The difference comes from how the server schedules work. A Python
+          program using{' '}
+          <a href="https://docs.python.org/3/library/asyncio-dev.html#concurrency-and-multithreading">
+            asyncio
+          </a>{' '}
+          can also let tasks take turns on one event loop. The{' '}
+          <a href="https://tomcat.apache.org/tomcat-10.1-doc/config/http.html">
+            Tomcat example
+          </a>{' '}
+          uses one thread per active request. If both are occupied, a third
+          request may have to wait. Java also supports asynchronous servers.
+        </p>
+        <p>
+          A Node.js <strong>process</strong>, a running instance of the program,
+          can contain other threads. Node uses a{' '}
+          <a href="https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop">
+            pool of helper threads
+          </a>{' '}
+          for operations such as reading files. A normal network connection to a
+          database does not need a dedicated helper thread for each query. For
+          heavy JavaScript calculations, you can explicitly give work to a{' '}
+          <Link to="/article/learn-nodejs-worker-threads">worker thread</Link>.
+          It has its own JavaScript execution environment and can run in
+          parallel with the main thread on another processor core.
+        </p>
+        <Recall
+          question="At 80 ms in the database example, A is still waiting and B has finished. How many request functions are running on the Node.js main thread?"
+          answer="Zero. A is still open, but the database is doing the work. The main thread can handle another request. Switch to CPU calculation at 80 ms and A is running while B waits."
+        />
         <p>
           To understand what it means to return control to Node, start with a
           single function call.
@@ -780,6 +885,10 @@ console.log('end')`}</code>
         <Recall
           question="What is the event loop, and what makes it a loop?"
           answer="It is the part of Node that checks for ready work and calls the functions that handle it. It repeats that check while the server is active. If nothing is ready, it can wait for the next event."
+        />
+        <Recall
+          question="How can a single JavaScript thread serve two visitors at once?"
+          answer="Both requests can be open together. After A starts a database query and returns control, the event loop can run B’s code. When A’s result arrives, the server can finish A. Their JavaScript runs at separate times on the same thread."
         />
         <Recall
           question="A timer resolves a pending promise and then logs sent. Why does sent appear before the waiting async function resumes?"

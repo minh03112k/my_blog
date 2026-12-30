@@ -99,7 +99,7 @@ const moments = [
     route: 'Event loop → JavaScript · Get chart',
     title: 'Node calls the chart function',
     explanation:
-      'The loop gets a turn because the seat function returned. Node runs the chart function on that same main thread. It finds a copy of the chart in memory.',
+      'Two requests are open, but only B is running JavaScript. A is waiting for the database. The same thread that started A now gets the chart from memory for B.',
     action: 'dispatch',
     event: 'B asks',
     javascript: 'Get chart',

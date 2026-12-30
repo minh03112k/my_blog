@@ -8,6 +8,7 @@ export const runtimeChapters = [
       'The event loop is the part of Node.js that checks for ready work and runs the functions that handle it. This lets a server respond to one visitor while another waits for a database reply.',
     sections: [
       ['queues', 'What is the Node.js event loop?'],
+      ['concurrency', 'How can one JavaScript thread handle many requests?'],
       ['concept', 'What is the call stack?'],
       ['callbacks', 'What is a callback?'],
       ['timers', 'What is a timer?'],

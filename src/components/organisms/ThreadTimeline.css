@@ -1,0 +1,163 @@
+.thread-lab {
+  font-variant-numeric: tabular-nums;
+}
+.thread-lab legend {
+  padding-block: 0.35rem;
+}
+.thread-key,
+.thread-group > div:first-child,
+.thread-row > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+.thread-key {
+  justify-content: start;
+  gap: 1rem;
+  margin: 0.9rem 0;
+  font-weight: 650;
+}
+.thread-key span:first-child,
+.thread-row span[data-work='A'] {
+  color: var(--violet);
+}
+.thread-key span:last-child,
+.thread-row span[data-work='B'] {
+  color: var(--mint);
+}
+.thread-row
+  span:is([data-work='blocked'], [data-work='database'], [data-work='queued']) {
+  color: var(--amber);
+}
+.thread-scale {
+  position: relative;
+  height: 1.35rem;
+  font-size: 0.8rem;
+  color: #c8c8d5;
+}
+.thread-scale span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.thread-scale span:first-child {
+  transform: none;
+}
+.thread-scale span:last-child {
+  transform: translateX(-100%);
+}
+.thread-group {
+  background: var(--paper);
+  padding: 0.7rem 0.8rem;
+  margin: 0.5rem -0.8rem 0.95rem;
+  border-radius: 0.6rem;
+  font-size: 0.9rem;
+}
+.thread-group > div:first-child {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+.thread-group > div:first-child span {
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+.thread-row + .thread-row {
+  margin-top: 0.45rem;
+}
+.thread-row > div:first-child {
+  color: #cccbd7;
+  margin-bottom: 0.2rem;
+}
+.thread-track {
+  position: relative;
+  border-radius: 0.3rem;
+  height: 1.8rem;
+  background:
+    repeating-linear-gradient(
+      to right,
+      #424152 0 1px,
+      transparent 1px calc(100% / 14)
+    ),
+    #272734;
+}
+.thread-track span[data-work] {
+  position: absolute;
+  inset-block: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: var(--paper);
+  border-radius: 0.3rem;
+  background: var(--violet);
+}
+.thread-track span[data-work='B'] {
+  background: var(--mint);
+}
+.thread-track span[data-work='database'] {
+  background: var(--amber);
+}
+.thread-track span[data-work='blocked'],
+.thread-track span[data-work='queued'] {
+  background: repeating-linear-gradient(-45deg, #4b3d37 0 4px, #342f32 4px 8px);
+  color: #ffd2ac;
+  border: 1px solid var(--amber);
+}
+.thread-track b {
+  position: relative;
+  z-index: 1;
+  line-height: 1.1;
+  padding-inline: 0.08rem;
+  background: inherit;
+}
+.thread-track i::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -4px;
+  border-inline: 5px solid transparent;
+  border-top: 6px solid white;
+}
+.thread-track i {
+  position: absolute;
+  inset-block: -0.22rem;
+  width: 2px;
+  transform: translateX(-1px);
+  background: #ffffffa8;
+  box-shadow: 0 0 0 1px #161522aa;
+}
+.thread-count {
+  margin-top: 0.6rem;
+  color: #dedee8;
+}
+.thread-lab small {
+  display: block;
+  margin-top: 0.8rem;
+  color: #bebed2;
+  font-size: 0.84rem;
+}
+.thread-lab .loop-explanation {
+  min-height: 5em;
+}
+@container (max-width:26rem) {
+  .thread-group {
+    margin-inline: -0.35rem;
+    padding-inline: 0.35rem;
+    font-size: 0.82rem;
+  }
+  .thread-key,
+  .thread-group > div:first-child span {
+    font-size: 0.84rem;
+  }
+  .thread-lab fieldset:last-of-type button {
+    font-size: 0.78rem;
+    padding-inline: 0.15rem;
+  }
+  .thread-lab .loop-explanation {
+    min-height: 8em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .thread-track span[data-work='B'] {
+    transition: left 0.35s ease;
+  }
+}
