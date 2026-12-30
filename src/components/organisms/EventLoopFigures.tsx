@@ -7,7 +7,6 @@ import {
   MessageSquare,
   Pause,
   Play,
-  Repeat2,
 } from 'lucide-react'
 import './EventLoopFigures.css'
 
@@ -120,71 +119,6 @@ function Box({
         </text>
       )}
     </g>
-  )
-}
-
-/** Trace a single server's repeated check, call and return. */
-export function LoopCycle(): ReactElement {
-  return (
-    <Illustration
-      title="A server between requests"
-      steps={[
-        [
-          'Check',
-          'The server checks for work. If no request is ready, it can wait until one arrives.',
-        ],
-        [
-          'Run',
-          'A visitor asks for seat A7. Node runs the function that starts the database lookup.',
-        ],
-        [
-          'Return',
-          'The function returns while the database keeps working. Node can check for another request.',
-        ],
-        [
-          'Repeat',
-          'Another visitor asks for the seating chart. Node can handle that request while the first visitor waits.',
-        ],
-      ]}
-    >
-      {(step) => (
-        <>
-          <Route d="M266 37 Q347 38 341 112" active={step === 1} />
-          <Route d="M251 144 H149" active={step === 2} />
-          <Route d="M59 112 Q53 38 134 37" active={step === 3} />
-          <Box
-            x={200}
-            y={37}
-            width={126}
-            label="Check"
-            sub="Any work?"
-            active={step === 0 || step === 3}
-          />
-          <Box
-            x={322}
-            y={144}
-            width={136}
-            label="Run"
-            sub="Handle request"
-            active={step === 1}
-          />
-          <Box
-            x={78}
-            y={144}
-            width={136}
-            label="Return"
-            sub="Free the thread"
-            active={step === 2}
-          />
-          <g className="lf-accent">
-            <Repeat2 x={186} y={71} width={28} height={28} />
-            <text x={200} y={119}>
-              {['Waiting', 'Seat A7', 'Seat A7', 'Seating chart'][step]}
-            </text>
-          </g>
-        </>
-      )}
-    </Illustration>
   )
 }
 

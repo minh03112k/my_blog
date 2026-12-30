@@ -1,0 +1,328 @@
+.booking-route {
+  color: var(--mint);
+  font-size: clamp(0.83rem, 3.3cqw, 0.97rem);
+  margin-top: 0.2rem;
+}
+.booking-network {
+  --wire: #9895b3;
+  --edge: #555469;
+  background:
+    radial-gradient(#353541 0.75px, transparent 0.9px) center/14px 14px,
+    var(--paper);
+  margin-block: 0.8rem;
+  padding: clamp(0.35rem, 2cqw, 1rem);
+  border-radius: 0.8rem;
+  font-size: clamp(0.8rem, 2.65cqw, 0.95rem);
+  line-height: 1.4;
+  font-weight: 600;
+  text-align: center;
+}
+.booking-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 5%;
+}
+.booking-client,
+.booking-db {
+  border: 1px solid var(--edge);
+  border-radius: 0.65rem;
+  overflow: hidden;
+  background: #22222f;
+}
+.booking-client > div,
+.booking-host,
+.booking-db,
+.booking-link,
+.booking-link span,
+.booking-controls,
+.booking-controls button {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.booking-client > div {
+  padding: 0.36rem 0.6rem;
+  background: #333146;
+}
+.booking-client i {
+  margin-left: auto;
+  width: 0.34rem;
+  height: 0.34rem;
+  border-radius: 50%;
+  background: currentColor;
+  color: #a89dc7;
+  box-shadow:
+    -0.52rem 0,
+    -1.04rem 0;
+}
+.booking-client > span {
+  display: block;
+  padding: 0.52rem 0;
+}
+.booking-network [data-active='true'] {
+  color: var(--mint);
+  border-color: currentColor;
+}
+.booking-link {
+  height: 3.25rem;
+  justify-content: center;
+  position: relative;
+  gap: 1.5rem;
+  color: #c5c3d4;
+  font-weight: 500;
+}
+.booking-link::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 100%;
+  background: var(--edge);
+}
+.booking-link span {
+  gap: 0.15rem;
+  width: calc(50% - 0.75rem);
+}
+.booking-link span:first-child {
+  justify-content: end;
+}
+.booking-link[data-active='true']::before {
+  background: currentColor;
+}
+.booking-link span[data-active='false'] {
+  color: #c5c3d4;
+}
+.booking-link i {
+  position: absolute;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--mint);
+  border-radius: 50%;
+  box-shadow: 0 0 0.5rem #85e1bf80;
+}
+.booking-up {
+  top: 10%;
+}
+.booking-down {
+  bottom: 10%;
+}
+.booking-server {
+  border: 1px solid #9384bf;
+  border-radius: 0.8rem;
+  padding: clamp(0.35rem, 1.6cqw, 0.75rem);
+  background: #272339;
+}
+.booking-host {
+  color: #e1d4ff;
+  padding: 0.15rem 0.2rem 0.5rem;
+}
+.booking-host span {
+  margin-left: auto;
+  font-weight: 500;
+}
+.booking-thread {
+  background: #191823;
+  padding: 0.65rem 0.4rem 0.45rem;
+  border-radius: 0.5rem;
+}
+.booking-stages {
+  display: grid;
+  grid-template-columns: repeat(3, 29%);
+  justify-content: space-between;
+}
+.booking-stages > div {
+  position: relative;
+  border: 1px solid var(--edge);
+  background: #2b293a;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0;
+}
+.booking-stages > div[data-active='true'] {
+  background: #183231;
+}
+.booking-stages svg {
+  margin: 0 auto 0.3rem;
+  width: 1.4rem;
+  height: 1.4rem;
+}
+.booking-stages span,
+.booking-db div span {
+  display: block;
+  font-weight: 450;
+  color: #dddbe8;
+}
+.booking-stages > div:not(:last-child)::after {
+  content: '→';
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 22.4%;
+  color: var(--wire);
+  font-size: clamp(0.9rem, 4cqw, 1.45rem);
+}
+.booking-stages[data-running='true'] > div:not(:last-child)::after {
+  color: var(--mint);
+}
+.booking-return {
+  position: relative;
+  margin-left: 50%;
+  width: 35.5%;
+  padding-top: 0.32rem;
+  color: var(--wire);
+  border: 1.5px solid currentColor;
+  border-top: 0;
+  border-radius: 0 0 0.5rem 0.5rem;
+  font-size: 0.88em;
+  line-height: 1.25;
+  padding-bottom: 0.12rem;
+}
+.booking-return::before {
+  content: '';
+  position: absolute;
+  left: -0.25rem;
+  top: 0;
+  border-bottom: 0.45rem solid currentColor;
+  border-inline: 0.21rem solid transparent;
+}
+.booking-main {
+  color: #d6c0ff;
+  text-align: left;
+  margin-top: -1.5em;
+  padding: 0.2rem 0 0.2rem 0.1rem;
+  font-weight: 500;
+}
+.booking-db {
+  justify-content: center;
+  margin: auto;
+  max-width: 24rem;
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  gap: 0.6rem;
+}
+.booking-db > span {
+  margin-left: auto;
+}
+.booking-db [data-working='true'] {
+  color: var(--amber);
+}
+.booking-controls {
+  gap: 0.5rem;
+}
+.booking .booking-controls button {
+  justify-content: center;
+  flex: 0 0 auto;
+  gap: 0.25rem;
+}
+.booking-controls button:first-child {
+  background: var(--mint);
+  color: var(--paper);
+  min-width: 5.8rem;
+  margin-right: auto;
+}
+.booking-controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.booking-controls svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.booking-controls span {
+  text-align: center;
+  min-width: 3.5rem;
+}
+.booking input {
+  display: block;
+  margin: 0.35rem 0;
+}
+.booking-story {
+  min-height: 5em;
+}
+.booking-story strong {
+  display: block;
+  margin-bottom: 0.16rem;
+  font-size: 1.04em;
+}
+@container (max-width:25rem) {
+  .booking-network {
+    font-size: 0.79rem;
+  }
+  .booking-pair {
+    column-gap: 3%;
+  }
+  .booking-client > div {
+    padding-inline: 0.4rem;
+  }
+  .booking-client i {
+    box-shadow: -0.52rem 0;
+  }
+  .booking-controls {
+    gap: 0.22rem;
+  }
+  .booking-controls button:first-child {
+    min-width: 4.85rem;
+  }
+  .booking-controls button:nth-child(2) {
+    min-width: 2.75rem;
+  }
+  .booking-thread {
+    padding-inline: 0.25rem;
+  }
+  .booking-link {
+    gap: 0.8rem;
+  }
+  .booking-link span {
+    width: calc(50% - 0.4rem);
+    font-size: 0.94em;
+    gap: 0;
+  }
+  .booking-link svg {
+    width: 0.9rem;
+  }
+  .booking-story {
+    min-height: 10.8em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .booking-up {
+    animation: booking-up 0.85s ease-out;
+  }
+  .booking-down {
+    animation: booking-down 0.85s ease-out;
+  }
+  @keyframes booking-up {
+    from {
+      top: 80%;
+    }
+    to {
+      top: 10%;
+    }
+  }
+  @keyframes booking-down {
+    from {
+      bottom: 80%;
+    }
+    to {
+      bottom: 10%;
+    }
+  }
+  .booking-stages[data-running='true'] > div:not(:last-child)::after {
+    animation: booking-call 0.55s ease-out both;
+  }
+  .booking-stages[data-running='true'] > div:nth-child(2)::after {
+    animation-delay: 0.35s;
+  }
+  @keyframes booking-call {
+    from {
+      transform: translateX(-20%);
+      opacity: 0.3;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+}

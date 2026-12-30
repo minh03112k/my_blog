@@ -4,8 +4,8 @@ import {
   CallbackTiming,
   EventLoopLab,
 } from '../../components/organisms/EventLoopLab'
+import { BookingRequests } from '../../components/organisms/BookingRequests'
 import {
-  LoopCycle,
   StackFrames,
   CallbackChoice,
   TimerThreshold,
@@ -91,50 +91,48 @@ const content: Content = {
           checks for work it can run, calls the functions that handle that work
           and waits when nothing is ready.
         </Definition>
-        <LoopCycle />
         <p>
-          An <strong>event</strong> is something the program can respond to,
-          such as a new request or a reply from a database. A{' '}
-          <strong>loop</strong> is a sequence of steps that repeats. After
-          handling one event, Node checks for more.
+          When you click a seat, your <strong>browser</strong> acts as a{' '}
+          <strong>client</strong>. It sends a request asking if A7 is available.
+          The <strong>server</strong> is the program that receives that request
+          and sends a response. It needs the <strong>database</strong>, which
+          stores the seat records, to find the answer.
         </p>
-        <h3>Where does it run?</h3>
         <p>
-          Node.js is a <strong>runtime</strong>, the software that runs your
-          JavaScript and gives it access to files, timers and network
-          connections. A <strong>thread</strong> is a sequence of instructions a
-          computer runs. In a typical Node server, the event loop and your
-          request-handling JavaScript share the main thread. Only one function
-          on that thread executes at a time.
+          An <strong>event</strong> is something the program can react to. Your
+          click is an event in the browser. The request arriving is a different
+          event on the server. Later, data arriving from the database gives the
+          server another event to handle.
         </p>
-        <h3>Why does a server need it?</h3>
         <p>
-          Imagine you run a ticket site. Someone asks for seat A7. The database
-          needs 100 milliseconds to check. Meanwhile another visitor opens the
-          seating chart. The event loop lets Node handle the second visitor
-          during that wait.
+          The ticket server runs inside the <strong>Node.js runtime</strong>,
+          the software that runs JavaScript and connects it to the network. The
+          event loop and your JavaScript share its <strong>main thread</strong>.
+          Think of that thread as the place where one JavaScript instruction
+          runs at a time.
         </p>
-        <h3>When does the loop get a turn?</h3>
-        <ol>
-          <li>
-            The function handling the first request starts a database lookup and
-            returns control to Node. The database continues working.
-          </li>
-          <li>
-            When the second request arrives, the loop can run the function that
-            serves the seating chart.
-          </li>
-          <li>
-            When the database replies, Node can run the function that handles
-            the result, once the current JavaScript finishes.
-          </li>
-        </ol>
+        <BookingRequests />
+        <h3>Why does the second browser get a reply first?</h3>
         <p>
-          If the first request instead spends 100 ms calculating prices in
-          JavaScript, the loop has to wait for that calculation. It cannot
-          interrupt a running function to start another request. When a server
-          has nothing ready to handle, the loop can sleep until the operating
-          system signals activity.
+          Checking A7 takes the database 100 milliseconds. Once the server sends
+          the query, its JavaScript function can return. The browser still needs
+          an answer, but the main thread is free. The server already has the
+          seating chart in memory, so it can answer the second request during
+          those 100 milliseconds.
+        </p>
+        <h3>What makes it a loop?</h3>
+        <p>
+          Each time a function returns control to Node, the loop can check for
+          more work. If nothing is ready, it can sleep until the operating
+          system signals activity. In this example it wakes for the chart
+          request, then again for the database reply. The server keeps listening
+          after both visitors have their answers.
+        </p>
+        <p>
+          What if the first request spends 100 ms calculating prices in
+          JavaScript? The main thread stays busy. The second request can reach
+          the machine, but the loop cannot interrupt the calculation to run the
+          chart function.
         </p>
         <p>
           To understand what it means to return control to Node, start with a
@@ -760,6 +758,10 @@ console.log('end')`}</code>
           . Read more in the Node.js guides to{' '}
           <a href="https://nodejs.org/en/learn/asynchronous-work/event-loop-timers-and-nexttick">
             loop phases
+          </a>
+          ,{' '}
+          <a href="https://nodejs.org/en/learn/http/anatomy-of-an-http-transaction">
+            HTTP requests and responses
           </a>
           ,{' '}
           <a href="https://nodejs.org/api/process.html#when-to-use-queuemicrotask-vs-processnexttick">
