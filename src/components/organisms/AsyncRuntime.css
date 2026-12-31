@@ -1,0 +1,248 @@
+.async-trace {
+  --signal: #86e9c4;
+}
+.async-trace fieldset {
+  margin-top: 0.7rem;
+}
+.async-code {
+  margin-top: 0.8rem;
+  padding: 0.35rem 0.4rem;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: #302b43;
+  text-align: center;
+  font-size: clamp(0.82rem, 3.5cqw, 1rem);
+  overflow-wrap: anywhere;
+}
+.async-code code {
+  color: #e8dbff;
+}
+.async-map {
+  display: block;
+  width: 100%;
+  max-height: 25rem;
+  margin: 0 auto 0.75rem;
+  border-radius: 0 0 0.65rem 0.65rem;
+  background:
+    radial-gradient(#32323f 0.8px, transparent 1px) center/14px 14px,
+    var(--paper);
+  font-size: 17px;
+  font-weight: 650;
+  fill: var(--text);
+}
+.async-main {
+  fill: #252239;
+  stroke: #8576b3;
+}
+.async-status {
+  fill: var(--signal);
+}
+.async-branch {
+  fill: #b5afca;
+  font-size: 15px;
+  font-weight: 500;
+}
+.async-station rect {
+  fill: #302e41;
+  stroke: #857d9e;
+  stroke-width: 1.4;
+}
+.async-station text:last-child {
+  fill: #d5d2e3;
+  font-size: 15.5px;
+  font-weight: 500;
+}
+.async-station[data-active='true'] rect {
+  fill: var(--signal);
+  stroke: var(--signal);
+}
+.async-station[data-active='true'] text {
+  fill: #13251f;
+}
+.async-station[data-used='false'] rect {
+  fill: #1d1d29;
+  stroke: #534f67;
+  stroke-dasharray: 4 4;
+}
+.async-station[data-used='false'] text {
+  fill: #a6a2b6;
+}
+.async-station[data-serving='true'] rect {
+  fill: #4c372a;
+  stroke: var(--amber);
+}
+.async-station[data-serving='true'] text,
+.async-status[data-serving='true'] {
+  fill: var(--amber);
+}
+.async-station rect.async-pulse {
+  fill: none;
+  stroke: transparent;
+}
+.async-wire {
+  fill: none;
+  stroke: #89839d;
+  stroke-width: 2;
+}
+.async-wire[data-active='true'] {
+  stroke: var(--signal);
+  stroke-width: 2.6;
+}
+.async-packet {
+  display: none;
+}
+.async-controls {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.async-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+}
+.async-controls svg {
+  width: 1rem;
+  height: 1rem;
+}
+.async-trace .async-controls button:first-child {
+  color: var(--paper);
+  background: var(--signal);
+  flex: 0 0 34%;
+  margin-right: 4%;
+}
+.async-controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.async-controls span {
+  min-width: 2.8rem;
+  text-align: center;
+}
+.async-progress {
+  display: flex;
+  gap: 0.28rem;
+  margin: 0.85rem 0;
+}
+.async-progress span {
+  flex: 1;
+  height: 4px;
+  border-radius: 3px;
+  background: #494659;
+  overflow: hidden;
+}
+.async-progress span[data-past='true'] {
+  background: #70a79a;
+}
+.async-progress span[data-now='true'] {
+  background: var(--violet);
+}
+.async-progress i {
+  display: block;
+  background: var(--signal);
+  height: 100%;
+  transform-origin: left;
+  animation: async-time linear both;
+}
+@keyframes async-time {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.async-caption {
+  min-height: 7.1em;
+}
+.async-caption strong {
+  display: block;
+  font-size: 1.04em;
+  margin-bottom: 0.15rem;
+}
+@container (max-width:25rem) {
+  .async-map {
+    font-size: 18px;
+  }
+  .async-station text:last-child {
+    font-size: 17px;
+  }
+  .async-caption {
+    min-height: 11.5em;
+  }
+  .async-controls {
+    gap: 0.25rem;
+  }
+  .async-trace .async-controls button:first-child {
+    margin-right: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .async-station rect,
+  .async-station text,
+  .async-wire {
+    transition:
+      stroke 0.36s,
+      fill 0.36s;
+  }
+  .async-trace:not([data-mode='manual']) .async-station rect.async-pulse {
+    stroke: var(--signal);
+    stroke-width: 2.5;
+    stroke-dasharray: 0.14 0.86;
+    stroke-linecap: round;
+    animation: async-active 2s linear infinite;
+  }
+  .async-trace:not([data-mode='manual'])
+    .async-station[data-serving='true']
+    rect.async-pulse {
+    stroke: var(--amber);
+  }
+  @keyframes async-active {
+    to {
+      stroke-dashoffset: -1;
+    }
+  }
+  .async-packet {
+    display: block;
+    stroke-linecap: round;
+    stroke: #fff;
+    stroke-width: 6;
+    stroke-dasharray: 0.01 1.1;
+  }
+  .async-packet path {
+    animation: async-signal 1.65s cubic-bezier(0.35, 0.05, 0.22, 1) both;
+  }
+  .async-packet path:first-child {
+    stroke: var(--signal);
+    stroke-width: 11;
+    stroke-opacity: 0.48;
+    stroke-dasharray: 0.14 1.1;
+    animation-delay: 0.09s;
+  }
+  @keyframes async-signal {
+    0% {
+      stroke-dashoffset: 0.01;
+      opacity: 0;
+    }
+    9%,
+    85% {
+      opacity: 1;
+    }
+    100% {
+      stroke-dashoffset: -0.97;
+      opacity: 0;
+    }
+  }
+  .async-trace:not([data-mode='manual']) .async-packet path {
+    animation-iteration-count: 3;
+  }
+}
+.async-trace[data-mode='paused']
+  :is(.async-progress i, .async-packet path, .async-station rect.async-pulse) {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .async-progress i {
+    animation-timing-function: steps(1, end);
+  }
+}

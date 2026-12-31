@@ -1,5 +1,14 @@
 /** Complete Node.js 22 examples. The file extension in each caption selects the module system. */
 export const examples = {
+  'read-demo.mjs': `import { readFile } from 'node:fs'
+import { threadId } from 'node:worker_threads'
+
+console.log('Start read on', threadId)
+readFile(new URL(import.meta.url), (error, data) => {
+  if (error) throw error
+  console.log('File callback on', threadId, 'bytes:', data.length)
+})
+console.log('Continue on', threadId)`,
   'promise.mjs': `const seats = Number(process.argv[2] ?? '2')
 const lookup = new Promise(resolve => {
   console.log('executor')

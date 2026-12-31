@@ -9,6 +9,7 @@ export const runtimeChapters = [
     sections: [
       ['queues', 'What is the Node.js event loop?'],
       ['concurrency', 'How can one JavaScript thread handle many requests?'],
+      ['async-work', 'Who actually handles async work in Node.js?'],
       ['concept', 'What is the call stack?'],
       ['callbacks', 'What is a callback?'],
       ['timers', 'What is a timer?'],

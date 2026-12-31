@@ -4,6 +4,7 @@ import {
   CallbackTiming,
   EventLoopLab,
 } from '../../components/organisms/EventLoopLab'
+import { AsyncRuntime } from '../../components/organisms/AsyncRuntime'
 import { ThreadTimeline } from '../../components/organisms/ThreadTimeline'
 import { BookingRequests } from '../../components/organisms/BookingRequests'
 import {
@@ -223,22 +224,142 @@ const content: Content = {
           request may have to wait. Java also supports asynchronous servers.
         </p>
         <p>
-          A Node.js <strong>process</strong>, a running instance of the program,
-          can contain other threads. Node uses a{' '}
-          <a href="https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop">
-            pool of helper threads
-          </a>{' '}
-          for operations such as reading files. A normal network connection to a
-          database does not need a dedicated helper thread for each query. For
-          heavy JavaScript calculations, you can explicitly give work to a{' '}
-          <Link to="/article/learn-nodejs-worker-threads">worker thread</Link>.
-          It has its own JavaScript execution environment and can run in
-          parallel with the main thread on another processor core.
+          A Node.js <strong>process</strong> is a running instance of the
+          program. It can contain several threads. To find out which ones your
+          code uses,{' '}
+          <Link to="/article/learn-nodejs-event-loop?section=async-work">
+            follow a query and a file read through Node.js
+          </Link>
+          .
         </p>
         <Recall
           question="At 80 ms in the database example, A is still waiting and B has finished. How many request functions are running on the Node.js main thread?"
           answer="Zero. A is still open, but the database is doing the work. The main thread can handle another request. Switch to CPU calculation at 80 ms and A is running while B waits."
         />
+      </>
+    ),
+    'async-work': (
+      <>
+        <Definition>
+          An <strong>asynchronous operation</strong> lets the caller continue
+          before the result is ready. Who does the work depends on the
+          operation. PostgreSQL runs a seat query. A libuv worker requests file
+          data from the operating system. V8 runs the JavaScript that uses
+          either result.
+        </Definition>
+        <h3>Who is on the main thread?</h3>
+        <p>
+          <strong>V8</strong> is the engine that executes your JavaScript. When
+          your code needs a file or a network connection, it calls a{' '}
+          <strong>Node API</strong>. Node connects that JavaScript call to
+          native code, the compiled part of the runtime that can call system
+          libraries.
+        </p>
+        <p>
+          <strong>libuv</strong> is the library Node uses to coordinate input
+          and output. Its <strong>event loop</strong> checks for ready work and
+          delivers results to Node. In this server the loop and V8 take turns on
+          the same main thread. While V8 is running your code, the loop cannot
+          start another request handler.
+        </p>
+        <h3>Who works while the main thread is free?</h3>
+        <p>
+          The <strong>operating system (OS)</strong> manages network
+          connections, files and devices. On a network connection, it can signal
+          when data is ready. The <strong>libuv thread pool</strong> is a small
+          group of native helper threads inside the Node process. A worker can
+          wait for a file operation without tying up the main thread. Both
+          routes eventually bring the result back to Node.
+        </p>
+        <p>
+          In the diagram, A starts the operation. B is a second visitor. The
+          moving light follows a request or result between components. Dashed
+          boxes are unused. Amber shows B running while A waits. A{' '}
+          <strong>callback</strong> is a function you give Node or a library to
+          call when the result arrives.
+        </p>
+        <p>
+          Choose <strong>Seat query</strong> and stop at step 5. Then try{' '}
+          <strong>File read</strong> at the same step. While V8 serves B, which
+          component is doing A’s work?
+        </p>
+        <AsyncRuntime />
+        <h3>Why does the same ticket site use different routes?</h3>
+        <p>
+          <strong>Seat query.</strong> The database driver already has an open
+          network connection to PostgreSQL. It sends a query and remembers the
+          callback. On Linux, libuv can ask the OS which of many connections are
+          ready in one call. PostgreSQL spends the time checking A7. No pool
+          worker is reserved for that socket. Opening a new connection can
+          involve other work, such as looking up a host name, which can use the
+          pool.
+        </p>
+        <p>
+          <strong>File read.</strong> A regular file can appear ready even when
+          reading its bytes will make the calling thread wait. Node’s
+          asynchronous file API lets a pool worker do that part. After the read,
+          your callback still runs on the main thread. The diagram groups the
+          file operations into one trip so you can see who waits.
+        </p>
+        <p>
+          <strong>Price calculation.</strong> A promise represents an eventual
+          result. The example starts with a shopping cart already in memory.
+          Calling <code>then</code> schedules the price calculation to run a
+          little later on the same thread. For expensive JavaScript that needs
+          to run in parallel, you can give the calculation to a{' '}
+          <Link to="/article/learn-nodejs-worker-threads">worker thread</Link>.
+          That worker has its own V8 environment. The libuv pool does not
+          automatically take your JavaScript functions.
+        </p>
+        <h3>Try a real file read on Node.js</h3>
+        <p>
+          Save this as <code>read-demo.mjs</code> and run{' '}
+          <code>node read-demo.mjs</code>. The script reads its own source file.
+          The number after each message identifies the thread running that line
+          of JavaScript. Which message will appear last?
+        </p>
+        <Example file="read-demo.mjs" />
+        <details className="practice-answer">
+          <summary>Compare the output</summary>
+          <p>
+            You should see <code>Start read on 0</code>, then{' '}
+            <code>Continue on 0</code>, then <code>File callback on 0</code>{' '}
+            with the byte count. The script continued before the callback ran.
+            All three messages came from the main JavaScript thread.
+          </p>
+          <p>
+            The worker is invisible in these logs because it runs native file
+            operations. Node’s{' '}
+            <a href="https://nodejs.org/docs/latest-v22.x/api/fs.html#callback-api">
+              file system documentation
+            </a>{' '}
+            explains which part uses the pool. The logs show where the
+            JavaScript ran.
+          </p>
+        </details>
+        <Recall
+          question="The file is ready, but B has 40 ms of JavaScript left to run. Would adding more pool threads make sendMap run immediately?"
+          answer="No. The worker has finished its part. Node needs the main thread to call sendMap. The earliest it can start is after B gives back control, at least 40 ms from now."
+        />
+        <p>
+          For the underlying mechanisms, see{' '}
+          <a href="https://nodejs.org/en/learn/getting-started/the-v8-javascript-engine">
+            V8 in Node.js
+          </a>
+          ,{' '}
+          <a href="https://docs.libuv.org/en/v1.x/design.html">
+            libuv’s I/O design
+          </a>
+          ,{' '}
+          <a href="https://docs.libuv.org/en/v1.x/threadpool.html">
+            thread pool scheduling
+          </a>{' '}
+          and the Node.js guide to{' '}
+          <a href="https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop">
+            keeping the event loop responsive
+          </a>
+          .
+        </p>
         <p>
           To understand what it means to return control to Node, start with a
           single function call.
