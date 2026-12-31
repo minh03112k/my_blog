@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react'
+import { Link } from 'react-router'
 import './AsyncRuntime.css'
 
 const routes = {
@@ -15,6 +16,18 @@ const routes = {
   bytes: ['pool', 'M324 304 V264'],
   complete: ['loop', 'M324 216 C324 175 250 199 250 166'],
   callback: ['v8', 'M118 141 Q91 141 91 88'],
+  callDriver: ['driver', 'M74 88 V118'],
+  write: ['api', 'M74 168 V198'],
+  watch: ['loop', 'M164 235 H235'],
+  suspend: ['promise', 'M163 75 C184 75 173 155 236 155'],
+  outbound: ['socket', 'M291 248 V304'],
+  lookup: ['postgres', 'M237 316 H165'],
+  response: ['socket', 'M163 340 H235'],
+  wake: ['loop', 'M326 304 V248'],
+  deliver: ['api', 'M237 211 H165'],
+  parse: ['driver', 'M109 199 V169'],
+  resolve: ['jobs', 'M163 130 C222 130 200 75 236 75'],
+  queue: ['jobs', 'M309 119 V89'],
   schedule: ['jobs', 'M163 53 H235'],
   microtask: ['v8', 'M237 75 H165'],
 } as const
@@ -25,6 +38,7 @@ type Frame = readonly [
   main: string,
   title: string,
   detail: string,
+  queryState?: 'Pending' | 'Fulfilled',
 ]
 type Example = {
   readonly label: string
@@ -173,9 +187,152 @@ const price: Example = {
   ],
 }
 
-const examples = [seat, file, price]
+const awaited: Example = {
+  label: 'Await query',
+  code: 'const result = await db.query(sql)',
+  frames: [
+    [
+      'start',
+      'Running A',
+      'V8 calls lookup()',
+      'Browser A wants seat A7. V8 starts the async function. It must evaluate db.query(sql) before it can await the result.',
+    ],
+    [
+      'callDriver',
+      'Running A',
+      'The driver creates a promise',
+      'db is a connected node-postgres client. Its JavaScript driver creates a promise and keeps the functions that can resolve it with a result or reject it with an error.',
+      'Pending',
+    ],
+    [
+      'write',
+      'Running A',
+      'Node writes the query',
+      'The driver passes the SQL bytes to Node’s networking API. The connection to PostgreSQL is already open.',
+      'Pending',
+    ],
+    [
+      'watch',
+      'Starting I/O',
+      'libuv watches the socket',
+      'Node uses libuv to send the bytes and listen for activity on the socket. The driver returns a pending promise to lookup().',
+      'Pending',
+    ],
+    [
+      'suspend',
+      'Pausing A',
+      'V8 saves where to resume',
+      'At await, V8 saves the local variables and the place to continue. It attaches success and error handlers to the promise. Only lookup() pauses. There is no resume job in the queue yet.',
+      'Pending',
+    ],
+    [
+      'outbound',
+      'Available',
+      'The request handler returns',
+      'The caller can continue. Once it returns, the main thread is free. The OS handles network traffic without a libuv worker waiting for a response.',
+      'Pending',
+    ],
+    [
+      'lookup',
+      'Running B',
+      'PostgreSQL checks A7',
+      'The database executes the SQL while V8 handles visitor B. The saved handlers stay on the promise. V8 has no need to keep checking it.',
+      'Pending',
+    ],
+    [
+      'response',
+      'Running B',
+      'Bytes arrive while B runs',
+      'The OS has received the reply. The driver still needs the main thread to read the result. A’s promise is still pending.',
+      'Pending',
+    ],
+    [
+      'wake',
+      'Handling I/O',
+      'The event loop sees the reply',
+      'B returns. The event loop polls the OS and learns the socket is readable. libuv reads the available bytes.',
+      'Pending',
+    ],
+    [
+      'deliver',
+      'Handling I/O',
+      'Node delivers the bytes',
+      'Node passes the incoming data to the driver’s JavaScript listener. This example shows the last piece of the reply.',
+      'Pending',
+    ],
+    [
+      'parse',
+      'Driver callback',
+      'The driver decodes the rows',
+      'V8 runs the driver’s callback. It turns the database messages into a JavaScript result with a rows array. The first row contains A7.',
+      'Pending',
+    ],
+    [
+      'resolve',
+      'Driver callback',
+      'The driver calls resolve(result)',
+      'This fulfills the driver’s internal promise. V8 queues a job to pass the result through the driver’s error-handling chain. The promise returned to lookup() is still pending.',
+      'Pending',
+    ],
+    [
+      'queue',
+      'Microtasks',
+      'V8 queues the saved continuation',
+      'The callback has returned. Node lets V8 drain microtasks. A job forwards the result, fulfilling the query promise. V8 queues the saved success handler. lookup() is still paused.',
+      'Fulfilled',
+    ],
+    [
+      'microtask',
+      'Resuming A',
+      'V8 runs the next line',
+      'When that job reaches the front of the queue, V8 restores lookup(). The await expression produces the result. Returning its first row fulfills the separate promise that lookup() gave its caller.',
+      'Fulfilled',
+    ],
+  ],
+}
 
-const stations = [
+const examples = [awaited, seat, file, price]
+
+const terms = {
+  v8: ['V8', 'Executes JavaScript and restores paused functions.'],
+  jobs: [
+    'Microtask queue',
+    'Holds jobs ready to run, including the code after await.',
+  ],
+  api: [
+    'Node APIs',
+    'Connect JavaScript to native operations such as socket reads.',
+  ],
+  driver: [
+    'Database driver',
+    'Turns SQL into messages and replies into JavaScript values.',
+  ],
+  promise: ['Query promise', 'Holds the outcome and remembers who needs it.'],
+  loop: ['libuv event loop', 'Checks for I/O and delivers ready work to Node.'],
+  socket: ['TCP socket', 'Carries bytes between Node and the database.'],
+  postgres: ['PostgreSQL', 'Runs SQL on the database server.'],
+  pool: [
+    'Thread pool',
+    'Runs native jobs that could keep the main thread waiting.',
+  ],
+  files: ['File system', 'Provides file data from memory or storage.'],
+} as const
+
+type Term = keyof typeof terms
+type Station = readonly [Term, number, number, number, string, string]
+
+const queryStations: readonly Station[] = [
+  ['v8', 91, 64, 144, 'V8', 'JavaScript'],
+  ['jobs', 309, 64, 144, 'V8 queue', 'Microtasks'],
+  ['driver', 91, 143, 144, 'pg driver', 'JavaScript'],
+  ['promise', 309, 143, 144, 'Query promise', 'Awaited value'],
+  ['api', 91, 223, 144, 'Node APIs', 'Native code'],
+  ['loop', 309, 223, 144, 'libuv', 'Event loop'],
+  ['postgres', 91, 328, 144, 'PostgreSQL', 'Database server'],
+  ['socket', 309, 328, 144, 'OS network', 'TCP socket'],
+]
+
+const stations: readonly Station[] = [
   ['v8', 91, 64, 144, 'V8', 'JavaScript'],
   ['jobs', 309, 64, 144, 'V8 queue', 'Microtasks'],
   ['api', 309, 64, 144, 'Node APIs', 'Native code'],
@@ -189,109 +346,188 @@ const stations = [
 function RuntimeMap({
   example,
   frame,
+  pause,
 }: {
   readonly example: Example
   readonly frame: Frame
+  readonly pause: () => void
 }): ReactElement {
   const marker = useId()
+  const [preview, setPreview] = useState<Term | null>(null)
+  const link = useRef<HTMLAnchorElement>(null)
+  const origin = useRef<HTMLButtonElement | null>(null)
+  const query = example === awaited
+  const visible = query ? queryStations : stations
+  function select(key: Term, node: HTMLButtonElement) {
+    pause()
+    origin.current = node
+    setPreview(key)
+    link.current?.focus()
+  }
   const [active] = routes[frame[0]]
+  const term = preview ?? active
   const servingB = frame[1] === 'Running B'
   return (
-    <svg viewBox="0 0 400 365" className="async-map" aria-hidden="true">
-      <defs>
-        <marker
-          id={marker}
-          markerWidth="6"
-          markerHeight="6"
-          orient="auto"
-          refX="5"
-          refY="3"
-        >
-          <path d="M0 0L6 3L0 6Z" fill="context-stroke" />
-        </marker>
-      </defs>
-      <rect
-        className="async-main"
-        x="5"
-        y="4"
-        width="390"
-        height="176"
-        rx="14"
-      />
-      <text x="18" y="28">
-        Main thread
-      </text>
-      <text
-        x="381"
-        y="28"
-        textAnchor="end"
-        className="async-status"
-        data-serving={servingB}
+    <div
+      className="async-explorer"
+      onPointerLeave={(event) => {
+        if (!event.currentTarget.contains(document.activeElement))
+          setPreview(null)
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setPreview(null)
+      }}
+    >
+      <svg
+        viewBox="0 0 400 365"
+        className="async-map"
+        aria-label="Runtime components"
       >
-        {frame[1]}
-      </text>
-      {example.frames.map(([key]) => {
-        const [, d] = routes[key]
-        if (!d) return null
-        const selected = key === frame[0]
-        return (
-          <g key={key} className="async-wire" data-active={selected}>
-            <path d={d} markerEnd={'url(#' + marker + ')'} />
-            {selected && (
-              <g key={frame[2]} className="async-packet">
-                <path d={d} pathLength={1} />
-                <path d={d} pathLength={1} />
-              </g>
-            )}
-          </g>
-        )
-      })}
-      {stations.map(([key, x, y, w, name, job]) => {
-        if (
-          (key === 'jobs' && example !== price) ||
-          (key === 'api' && example === price)
-        )
-          return null
-        const otherRequest = key === 'v8' && servingB
-        const used = example.frames.some(([route]) => routes[route][0] === key)
-        return (
-          <g
-            key={key}
-            transform={'translate(' + x + ' ' + y + ')'}
-            textAnchor="middle"
-            className="async-station"
-            data-active={active === key}
-            data-used={used}
-            data-serving={otherRequest}
+        <defs>
+          <marker
+            id={marker}
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto"
+            refX="5"
+            refY="3"
           >
-            <rect x={-w / 2} y={-24} width={w} height="48" rx="9" />
-            {(otherRequest ||
-              (active === 'v8' &&
-                key === 'v8' &&
-                frame[1] !== 'Available')) && (
-              <rect
-                className="async-pulse"
-                x={-w / 2 - 3}
-                y={-27}
-                width={w + 6}
-                height="54"
-                rx="11"
-                pathLength="1"
-              />
-            )}
-            <text y="-3">{name}</text>
-            <text y="16">{otherRequest ? 'Serving B' : job}</text>
-          </g>
-        )
-      })}
-      <text className="async-branch" x="200" y="289" textAnchor="middle">
-        {example === seat
-          ? 'Pool unused'
-          : example === file
-            ? 'Native file I/O'
-            : 'No I/O needed'}
-      </text>
-    </svg>
+            <path d="M0 0L6 3L0 6Z" fill="context-stroke" />
+          </marker>
+        </defs>
+        <rect
+          className="async-main"
+          x="5"
+          y="4"
+          width="390"
+          height={query ? 264 : 176}
+          rx="14"
+        />
+        <text x="18" y="28">
+          Main thread
+        </text>
+        <text
+          x="381"
+          y="28"
+          textAnchor="end"
+          className="async-status"
+          data-serving={servingB}
+        >
+          {frame[1]}
+        </text>
+        {example.frames.map(([key]) => {
+          const [, d] = routes[key]
+          if (!d) return null
+          const selected = key === frame[0]
+          return (
+            <g key={key} className="async-wire" data-active={selected}>
+              <path d={d} markerEnd={'url(#' + marker + ')'} />
+              {selected && (
+                <g key={frame[2]} className="async-packet">
+                  <path d={d} pathLength={1} />
+                  <path d={d} pathLength={1} />
+                </g>
+              )}
+            </g>
+          )
+        })}
+        {visible.map(([key, x, y, w, name, job]) => {
+          if (
+            (key === 'jobs' && !query && example !== price) ||
+            (key === 'api' && example === price)
+          )
+            return null
+          const otherRequest = key === 'v8' && servingB
+          let subtitle = job
+          if (otherRequest) subtitle = 'Serving B'
+          if (key === 'promise') subtitle = frame[4] ?? 'Not created'
+          if (key === 'jobs' && query) {
+            subtitle = 'Empty'
+            if (frame[0] === 'resolve') subtitle = 'Forward result'
+            if (frame[0] === 'queue') subtitle = 'Resume lookup'
+          }
+          const used = example.frames.some(
+            ([route]) => routes[route][0] === key,
+          )
+          return (
+            <g
+              key={key}
+              transform={'translate(' + x + ' ' + y + ')'}
+              textAnchor="middle"
+              className="async-station"
+              data-preview={key === preview}
+              data-active={active === key}
+              data-used={used}
+              data-serving={otherRequest}
+            >
+              <rect x={-w / 2} y={-24} width={w} height="48" rx="9" />
+              {(otherRequest ||
+                (active === 'v8' &&
+                  key === 'v8' &&
+                  frame[1] !== 'Available')) && (
+                <rect
+                  className="async-pulse"
+                  x={-w / 2 - 3}
+                  y={-27}
+                  width={w + 6}
+                  height="54"
+                  rx="11"
+                  pathLength="1"
+                />
+              )}
+              <text y="-3">{name}</text>
+              <text y="16">{subtitle}</text>
+              <foreignObject x={-w / 2} y={-24} width={w} height="48">
+                <button
+                  type="button"
+                  aria-label={terms[key][0] + ' definition'}
+                  onPointerEnter={(event) => {
+                    if (
+                      event.pointerType === 'mouse' &&
+                      document.activeElement !== link.current
+                    )
+                      setPreview(key)
+                  }}
+                  onFocus={() => setPreview(key)}
+                  onClick={(event) => select(key, event.currentTarget)}
+                />
+              </foreignObject>
+            </g>
+          )
+        })}
+        <text
+          className="async-branch"
+          x={query ? 145 : 200}
+          y="289"
+          textAnchor="middle"
+        >
+          {query
+            ? 'Network connection'
+            : example === seat
+              ? 'Pool unused'
+              : example === file
+                ? 'Native file I/O'
+                : 'No I/O needed'}
+        </text>
+      </svg>
+      <div className="async-definition">
+        <span aria-live="polite">
+          <strong>{terms[term][0]}</strong> · {terms[term][1]}
+        </span>
+        <Link
+          ref={link}
+          to={'?section=runtime-' + term}
+          aria-label={'Read the definition of ' + terms[term][0]}
+          onFocus={pause}
+          onClick={pause}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') origin.current?.focus()
+          }}
+        >
+          Read definition →
+        </Link>
+      </div>
+    </div>
   )
 }
 
@@ -299,7 +535,7 @@ const frameMs = 6000
 
 /** Trace one operation from JavaScript to its executor and back. */
 export function AsyncRuntime(): ReactElement {
-  const [example, setExample] = useState(seat)
+  const [example, setExample] = useState(awaited)
   const [step, setStep] = useState(0)
   const [mode, setMode] = useState<'manual' | 'playing' | 'paused'>('manual')
   const frame = example.frames[step] ?? example.frames[0]
@@ -329,8 +565,12 @@ export function AsyncRuntime(): ReactElement {
     setStep(next)
   }
   return (
-    <figure className="loop-figure async-trace" data-mode={mode}>
+    <figure id="async-map" className="loop-figure async-trace" data-mode={mode}>
       <figcaption>Who does the work?</figcaption>
+      <div className="async-hint">
+        Hover or focus to preview a term. Select a component to pause and choose
+        its definition.
+      </div>
       <fieldset aria-label="Choose an operation">
         {examples.map((item) => (
           <button
@@ -347,9 +587,28 @@ export function AsyncRuntime(): ReactElement {
         ))}
       </fieldset>
       <div className="async-code">
-        <code>{example.code}</code>
+        {example === awaited ? (
+          <code>
+            <span>async function lookup() {'{'}</span>
+            <span data-line={frame[0] !== 'microtask'}> {example.code}</span>
+            <span data-line={frame[0] === 'microtask'}>
+              {' '}
+              return result.rows[0]
+            </span>
+            <span>{'}'}</span>
+          </code>
+        ) : (
+          <code>{example.code}</code>
+        )}
       </div>
-      <RuntimeMap example={example} frame={frame} />
+      <RuntimeMap
+        key={example.label}
+        example={example}
+        frame={frame}
+        pause={() => {
+          if (playing) setMode('paused')
+        }}
+      />
       <div className="async-controls">
         <button
           type="button"

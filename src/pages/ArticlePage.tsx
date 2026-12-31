@@ -119,7 +119,7 @@ export function ArticlePage({
       target.setAttribute('tabindex', '-1')
       target.focus({ preventScroll: true })
     }
-  }, [article.slug, location.search])
+  }, [article.slug, location.search, location.key])
   const chapterIndex = chapters.findIndex(
     (chapter) => chapter.slug === article.slug,
   )
