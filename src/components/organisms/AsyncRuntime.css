@@ -95,7 +95,7 @@
   gap: 0.4rem;
   align-items: center;
 }
-.async-controls button {
+.async-player .async-controls button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -105,52 +105,13 @@
   width: 1rem;
   height: 1rem;
 }
-.async-trace .async-controls button:first-child {
+.async-trace .async-player .async-controls button:first-child {
   color: var(--paper);
   background: var(--signal);
-  flex: 0 0 34%;
-  margin-right: 4%;
 }
-.async-controls button:disabled {
+.async-player .async-controls button:disabled {
   opacity: 0.45;
   cursor: default;
-}
-.async-controls span {
-  min-width: 2.8rem;
-  text-align: center;
-}
-.async-progress {
-  display: flex;
-  gap: 0.28rem;
-  margin: 0.85rem 0;
-}
-.async-progress span {
-  flex: 1;
-  height: 4px;
-  border-radius: 3px;
-  background: #494659;
-  overflow: hidden;
-}
-.async-progress span[data-past='true'] {
-  background: #70a79a;
-}
-.async-progress span[data-now='true'] {
-  background: var(--violet);
-}
-.async-progress i {
-  display: block;
-  background: var(--signal);
-  height: 100%;
-  transform-origin: left;
-  animation: async-time linear both;
-}
-@keyframes async-time {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
 }
 .async-caption {
   min-height: 7.1em;
@@ -173,9 +134,6 @@
   .async-controls {
     gap: 0.25rem;
   }
-  .async-trace .async-controls button:first-child {
-    margin-right: 0;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .async-station rect,
@@ -185,14 +143,14 @@
       stroke 0.36s,
       fill 0.36s;
   }
-  .async-trace:not([data-mode='manual']) .async-station rect.async-pulse {
+  .async-player:not([data-mode='manual']) .async-station rect.async-pulse {
     stroke: var(--signal);
     stroke-width: 2.5;
     stroke-dasharray: 0.14 0.86;
     stroke-linecap: round;
     animation: async-active 2s linear infinite;
   }
-  .async-trace:not([data-mode='manual'])
+  .async-player:not([data-mode='manual'])
     .async-station[data-serving='true']
     rect.async-pulse {
     stroke: var(--amber);
@@ -233,24 +191,13 @@
       opacity: 0;
     }
   }
-  .async-trace:not([data-mode='manual']) .async-packet path {
+  .async-player:not([data-mode='manual']) .async-packet path {
     animation-iteration-count: 3;
   }
 }
-.async-trace[data-mode='paused']
-  :is(.async-progress i, .async-packet path, .async-station rect.async-pulse) {
+.async-player[data-mode='paused']
+  :is(.async-packet path, .async-station rect.async-pulse) {
   animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .async-progress i {
-    animation-timing-function: steps(1, end);
-  }
-}
-
-.async-hint {
-  color: var(--muted);
-  font-size: 0.9em;
-  margin-top: 0.25rem;
 }
 .async-code code:has(span) {
   display: inline-block;
@@ -298,26 +245,159 @@
   min-height: 3.7em;
   margin-bottom: 0.65rem;
 }
-.async-definition a {
-  flex-shrink: 0;
-  padding: 0.4rem 0;
-}
 .async-target {
   scroll-margin-top: 4rem;
   border-left: 3px solid var(--violet);
   padding: 0.6rem 1rem;
   background: var(--soft);
 }
-@container (max-width: 30rem) {
-  .async-trace fieldset button {
-    flex: 1 0 44%;
+.async-trace {
+  scroll-margin-top: 1rem;
+}
+.async-trace dialog {
+  width: min(100% - 1rem, 54rem);
+  padding: 1.3rem;
+  margin: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid #535066;
+  border-radius: 1rem;
+  max-height: 96dvh;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+}
+.async-trace dialog::backdrop {
+  background: #090910e8;
+}
+body:has(.async-trace dialog[open]) {
+  overflow: hidden;
+}
+.async-header,
+.async-seek {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.async-player .async-header strong {
+  margin-right: auto;
+  color: var(--text);
+  font:
+    700 clamp(1rem, 3.5cqw, 1.24rem)/1.2 Manrope,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.async-player select,
+.async-player .async-header button,
+.async-player .async-controls button {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.88rem;
+  background: #292936;
+  border: 1px solid #48475a;
+  border-radius: 0.55rem;
+  cursor: pointer;
+  color: var(--text);
+}
+.async-player .async-header button {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.async-player select:focus-visible {
+  outline: 2px solid var(--violet);
+}
+.async-seek {
+  margin: 0.7rem 0 0.42rem;
+}
+.async-seek input {
+  accent-color: var(--violet);
+  cursor: pointer;
+  min-height: 1.6rem;
+  flex: 1;
+  min-width: 0;
+}
+.async-seek span {
+  font-size: 0.84rem;
+  text-align: right;
+  width: 3.5rem;
+  color: #d4d2e6;
+}
+.async-player .async-controls button {
+  flex: 0 0 auto;
+  min-width: 2.6rem;
+}
+.async-player .async-controls button:nth-child(3) {
+  flex: 0 1 20%;
+}
+.async-player .async-controls button:last-of-type {
+  margin-left: auto;
+}
+.async-trace .async-player .async-controls button:first-child {
+  margin: 0;
+  flex: 0 0 24%;
+}
+.async-player .async-header button:hover,
+.async-player .async-controls button:hover {
+  border-color: var(--signal);
+}
+@container (max-width:25rem) {
+  .async-header,
+  .async-controls {
+    gap: 0.3rem;
   }
-  .async-definition {
-    display: block;
-    min-height: 6.1em;
+  .async-player select,
+  .async-player .async-header button,
+  .async-player .async-controls button {
+    padding: 0.3rem 0.32rem;
+    font-size: 0.8rem;
   }
-  .async-definition a {
-    display: block;
-    width: fit-content;
+  .async-player .async-header button,
+  .async-player .async-controls button {
+    min-width: 2.1rem;
+  }
+  .async-player .async-controls button {
+    gap: 0.18rem;
+  }
+  .async-player .async-header strong {
+    max-width: 8rem;
+  }
+  .async-trace .async-player .async-controls button:first-child {
+    flex-basis: 26%;
+  }
+}
+
+.async-trace:focus:not(:focus-visible) {
+  outline: none;
+}
+.async-player .async-header button {
+  border-radius: 50%;
+  width: 2.55rem;
+}
+.async-player .async-header select {
+  margin-left: auto;
+}
+.async-player .async-header button:hover {
+  background: var(--soft);
+}
+.runtime-notes:has(.async-target) > :not(summary, .async-target) {
+  display: none;
+}
+.async-target span {
+  display: block;
+}
+.async-target a {
+  display: inline-block;
+  margin-top: 0.7rem;
+}
+@container (max-width:25rem) {
+  .async-player .async-header button {
+    width: 2.2rem;
+    min-height: 2.2rem;
+  }
+  .async-player .async-controls button:nth-child(3) {
+    flex-basis: auto;
+  }
+  .async-player .async-controls button:first-child {
+    min-width: 4.8rem;
   }
 }

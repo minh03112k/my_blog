@@ -1,6 +1,15 @@
 import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react'
-import { Link } from 'react-router'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+  RotateCcw,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react'
+import { useNavigate } from 'react-router'
+import { QueryComparison, type Strategy } from './QueryComparison'
 import './AsyncRuntime.css'
 
 const routes = {
@@ -346,24 +355,16 @@ const stations: readonly Station[] = [
 function RuntimeMap({
   example,
   frame,
-  pause,
+  explain,
 }: {
   readonly example: Example
   readonly frame: Frame
-  readonly pause: () => void
+  readonly explain: (term: Term, role: string) => void
 }): ReactElement {
   const marker = useId()
   const [preview, setPreview] = useState<Term | null>(null)
-  const link = useRef<HTMLAnchorElement>(null)
-  const origin = useRef<HTMLButtonElement | null>(null)
   const query = example === awaited
   const visible = query ? queryStations : stations
-  function select(key: Term, node: HTMLButtonElement) {
-    pause()
-    origin.current = node
-    setPreview(key)
-    link.current?.focus()
-  }
   const [active] = routes[frame[0]]
   const term = preview ?? active
   const servingB = frame[1] === 'Running B'
@@ -482,14 +483,22 @@ function RuntimeMap({
                   type="button"
                   aria-label={terms[key][0] + ' definition'}
                   onPointerEnter={(event) => {
-                    if (
-                      event.pointerType === 'mouse' &&
-                      document.activeElement !== link.current
-                    )
-                      setPreview(key)
+                    if (event.pointerType === 'mouse') setPreview(key)
                   }}
                   onFocus={() => setPreview(key)}
-                  onClick={(event) => select(key, event.currentTarget)}
+                  onClick={() => {
+                    setPreview(null)
+                    const action = example.frames.find(
+                      ([route]) => routes[route][0] === key,
+                    )
+                    explain(
+                      key,
+                      key === active
+                        ? frame[3]
+                        : (action?.[3] ??
+                            'This example does not use this component.'),
+                    )
+                  }}
                 />
               </foreignObject>
             </g>
@@ -514,18 +523,6 @@ function RuntimeMap({
         <span aria-live="polite">
           <strong>{terms[term][0]}</strong> · {terms[term][1]}
         </span>
-        <Link
-          ref={link}
-          to={'?section=runtime-' + term}
-          aria-label={'Read the definition of ' + terms[term][0]}
-          onFocus={pause}
-          onClick={pause}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') origin.current?.focus()
-          }}
-        >
-          Read definition →
-        </Link>
       </div>
     </div>
   )
@@ -535,11 +532,19 @@ const frameMs = 6000
 
 /** Trace one operation from JavaScript to its executor and back. */
 export function AsyncRuntime(): ReactElement {
-  const [example, setExample] = useState(awaited)
+  const [example, setExample] = useState<Example | undefined>()
+  const [strategy, setStrategy] = useState<Strategy>('Promise.all')
+  const [fastSeat, setFastSeat] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const [expanded, setExpanded] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const expandButton = useRef<HTMLButtonElement>(null)
+  const navigate = useNavigate()
   const [step, setStep] = useState(0)
   const [mode, setMode] = useState<'manual' | 'playing' | 'paused'>('manual')
-  const frame = example.frames[step] ?? example.frames[0]
-  const last = step === example.frames.length - 1
+  const frame = example && (example.frames[step] ?? example.frames[0])
+  const count = example?.frames.length ?? 9
+  const last = step === count - 1
   const playing = mode === 'playing'
   const remaining = useRef(frameMs)
   useEffect(() => {
@@ -549,66 +554,132 @@ export function AsyncRuntime(): ReactElement {
     if (!playing) return
     const started = performance.now()
     const timer = window.setTimeout(() => {
-      if (step === example.frames.length - 2) setMode('manual')
+      if (step === count - 2) setMode('manual')
       setStep(step + 1)
-    }, remaining.current)
+    }, remaining.current / speed)
     return () => {
       window.clearTimeout(timer)
       remaining.current = Math.max(
         0,
-        remaining.current - (performance.now() - started),
+        remaining.current - (performance.now() - started) * speed,
       )
     }
-  }, [example, playing, step])
+  }, [count, playing, speed, step])
   function seek(next: number) {
     setMode('manual')
     setStep(next)
   }
-  return (
-    <figure id="async-map" className="loop-figure async-trace" data-mode={mode}>
-      <figcaption>Who does the work?</figcaption>
-      <div className="async-hint">
-        Hover or focus to preview a term. Select a component to pause and choose
-        its definition.
+  function pause() {
+    if (playing) setMode('paused')
+  }
+  function explain(key: Term, role: string) {
+    pause()
+    if (expanded) {
+      setExpanded(false)
+      dialog.current?.close()
+    }
+    void navigate('?section=runtime-' + key, { state: { runtimeRole: role } })
+  }
+  function toggleView() {
+    setExpanded(!expanded)
+  }
+  useEffect(() => {
+    if (expanded) {
+      dialog.current?.showModal()
+      expandButton.current?.focus()
+    } else if (dialog.current?.open) {
+      dialog.current.close()
+      expandButton.current?.focus()
+    }
+  }, [expanded])
+  const player = (
+    <div className="async-player" data-mode={mode}>
+      <div className="async-header">
+        <strong>{example ? 'Who does the work?' : 'Who resumes first?'}</strong>
+        <select
+          aria-label="Runtime example"
+          value={example?.label ?? ''}
+          onChange={(event) => {
+            setExample(
+              examples.find((item) => item.label === event.target.value),
+            )
+            seek(0)
+          }}
+        >
+          <option value="">Two queries</option>
+          {examples.map((item) => (
+            <option key={item.label}>{item.label}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          ref={expandButton}
+          aria-label={expanded ? 'Exit focus mode' : 'Focus mode'}
+          onClick={toggleView}
+        >
+          {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+        </button>
       </div>
-      <fieldset aria-label="Choose an operation">
-        {examples.map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            aria-pressed={example === item}
-            onClick={() => {
-              setExample(item)
-              seek(0)
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
-      </fieldset>
-      <div className="async-code">
-        {example === awaited ? (
-          <code>
-            <span>async function lookup() {'{'}</span>
-            <span data-line={frame[0] !== 'microtask'}> {example.code}</span>
-            <span data-line={frame[0] === 'microtask'}>
-              {' '}
-              return result.rows[0]
-            </span>
-            <span>{'}'}</span>
-          </code>
-        ) : (
-          <code>{example.code}</code>
-        )}
+      {!example || !frame ? (
+        <QueryComparison
+          step={step}
+          strategy={strategy}
+          fastSeat={fastSeat}
+          onStrategy={(item) => {
+            pause()
+            setStrategy(item)
+          }}
+          onSwap={() => {
+            pause()
+            setFastSeat(!fastSeat)
+          }}
+          explain={explain}
+        />
+      ) : (
+        <>
+          <div className="async-code">
+            {example === awaited ? (
+              <code>
+                <span>async function lookup() {'{'}</span>
+                <span data-line={frame[0] !== 'microtask'}>
+                  {' '}
+                  {example.code}
+                </span>
+                <span data-line={frame[0] === 'microtask'}>
+                  {' '}
+                  return result.rows[0]
+                </span>
+                <span>{'}'}</span>
+              </code>
+            ) : (
+              <code>{example.code}</code>
+            )}
+          </div>
+          <RuntimeMap
+            key={example.label}
+            example={example}
+            frame={frame}
+            explain={explain}
+          />
+          <div className="async-caption" aria-live="polite" aria-atomic="true">
+            <strong>{frame[2]}</strong>
+            {frame[3]}
+          </div>
+        </>
+      )}
+      <div className="async-seek">
+        <input
+          type="range"
+          aria-label="Walkthrough step"
+          min={1}
+          max={count}
+          value={step + 1}
+          onChange={(event) => seek(event.target.valueAsNumber - 1)}
+        />
+        <span>
+          {step + 1} / {count}
+        </span>
       </div>
-      <RuntimeMap
-        key={example.label}
-        example={example}
-        frame={frame}
-        pause={() => {
-          if (playing) setMode('paused')
-        }}
-      />
       <div className="async-controls">
         <button
           type="button"
@@ -629,27 +700,48 @@ export function AsyncRuntime(): ReactElement {
         >
           <ChevronLeft />
         </button>
-        <span>
-          {step + 1} / {example.frames.length}
-        </span>
         <button type="button" disabled={last} onClick={() => seek(step + 1)}>
           Next
           <ChevronRight />
         </button>
+        <button
+          type="button"
+          aria-label="Reset walkthrough"
+          onClick={() => seek(0)}
+        >
+          <RotateCcw />
+        </button>
+        <select
+          aria-label="Playback speed"
+          value={speed}
+          onChange={(event) => setSpeed(Number(event.target.value))}
+        >
+          {[0.5, 1, 1.5, 2].map((rate) => (
+            <option value={rate} key={rate}>
+              {rate}×
+            </option>
+          ))}
+        </select>
       </div>
-      <div className="async-progress" aria-hidden="true">
-        {example.frames.map(([, , title], i) => (
-          <span key={title} data-past={i < step} data-now={i === step}>
-            {i === step && mode !== 'manual' && (
-              <i style={{ animationDuration: frameMs + 'ms' }} />
-            )}
-          </span>
-        ))}
-      </div>
-      <div className="async-caption" aria-live="polite" aria-atomic="true">
-        <strong>{frame[2]}</strong>
-        {frame[3]}
-      </div>
+    </div>
+  )
+  return (
+    <figure
+      id="async-map"
+      aria-label="Who does the work?"
+      className="loop-figure async-trace"
+    >
+      {!expanded && player}
+      <dialog
+        ref={dialog}
+        aria-label="Runtime focus mode"
+        onCancel={(event) => {
+          event.preventDefault()
+          setExpanded(false)
+        }}
+      >
+        {expanded && player}
+      </dialog>
     </figure>
   )
 }

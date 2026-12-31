@@ -51,6 +51,30 @@ function Example({
   )
 }
 
+function RuntimeNotes({
+  title,
+  terms = [],
+  children,
+}: {
+  readonly title: string
+  readonly terms?: readonly string[]
+  readonly children: ReactNode
+}): ReactElement {
+  const location = useLocation()
+  const section = new URLSearchParams(location.search).get('section')
+  const selected = terms.some((name) => 'runtime-' + name === section)
+  return (
+    <details
+      key={selected ? location.key : title}
+      className="practice-answer runtime-notes"
+      open={selected}
+    >
+      <summary>{title}</summary>
+      {children}
+    </details>
+  )
+}
+
 function RuntimeTerm({
   name,
   children,
@@ -59,11 +83,24 @@ function RuntimeTerm({
   readonly children: ReactNode
 }): ReactElement {
   const id = 'runtime-' + name
-  const selected =
-    new URLSearchParams(useLocation().search).get('section') === id
+  const location = useLocation()
+  const selected = new URLSearchParams(location.search).get('section') === id
+  const state: unknown = location.state
+  const role =
+    state &&
+    typeof state === 'object' &&
+    'runtimeRole' in state &&
+    typeof state.runtimeRole === 'string'
+      ? state.runtimeRole
+      : null
   return (
     <p id={id} className={selected ? 'async-target' : undefined}>
       {children}
+      {selected && role && (
+        <span className="block mt-2">
+          <strong>In this example</strong> · {role}
+        </span>
+      )}
       {selected && (
         <Link className="block" to="?section=async-map">
           ← Back to the diagram
@@ -262,204 +299,260 @@ const content: Content = {
     ),
     'async-work': (
       <>
-        <Definition>
-          An <strong>asynchronous operation</strong> lets the caller continue
-          before the result is ready. Who does the work depends on the
-          operation. PostgreSQL runs a seat query. A libuv worker requests file
-          data from the operating system. V8 runs the JavaScript that uses
-          either result.
-        </Definition>
-        <h3>Who is on the main thread?</h3>
-        <RuntimeTerm name="v8">
-          <strong>V8</strong> is the engine that executes your JavaScript. It
-          runs one piece of JavaScript at a time on this server’s main thread,
-          including the code that runs after an <code>await</code>.
-        </RuntimeTerm>
-        <RuntimeTerm name="api">
-          A <strong>Node API</strong> is a function or object that Node provides
-          to JavaScript. For files and network connections these APIs connect
-          your calls to native code, the compiled part of the runtime that can
-          call system libraries.
-        </RuntimeTerm>
-        <RuntimeTerm name="loop">
-          <strong>libuv</strong> is the library Node uses to coordinate input
-          and output. Its <strong>event loop</strong> checks for ready work and
-          delivers results to Node. In this server the loop and V8 take turns on
-          the same main thread. While V8 is running your code, the loop cannot
-          start another request handler.
-        </RuntimeTerm>
-        <h3>Who works while the main thread is free?</h3>
-        <RuntimeTerm name="socket">
-          The <strong>operating system (OS)</strong> manages network
-          connections, files and devices. A <strong>TCP socket</strong> is one
-          end of a network connection. The OS can tell libuv when bytes are
-          ready to read from the socket.
-        </RuntimeTerm>
-        <RuntimeTerm name="pool">
-          The <strong>libuv thread pool</strong> is a small group of native
-          helper threads inside the Node process. A worker can wait for a file
-          operation without tying up the main thread. Both routes eventually
-          bring the result back to Node.
-        </RuntimeTerm>
         <p>
-          In the diagram, A starts the operation. B is a second visitor. The
-          moving light follows a request or result between components. Dashed
-          boxes are unused. Amber shows B running while A waits. A{' '}
-          <strong>callback</strong> is a function you give Node or a library to
-          call when the result arrives.
-        </p>
-        <h3>Who resolves the promise when I await a query?</h3>
-        <RuntimeTerm name="driver">
-          The <strong>database driver</strong> does. A driver is a library that
-          speaks the database’s network protocol. Here <code>db</code> is a
-          connected client from <code>pg</code>, the PostgreSQL driver for
-          Node.js. For <code>await db.query(sql)</code>, the driver sends the
-          SQL and gives you a promise, an object that represents the future
-          result. Later, it turns the reply into rows and calls{' '}
-          <code>resolve(result)</code> on success or <code>reject(error)</code>{' '}
-          on failure.
-        </RuntimeTerm>
-        <p>
-          When V8 reaches <code>await</code>, it saves the function’s local
-          variables and its next instruction. It registers two handlers on the
-          promise. One resumes the function with a value. The other throws the
-          error at the <code>await</code>, where a <code>catch</code> block can
-          handle it. This saved work is called a <strong>continuation</strong>.
-        </p>
-        <p>
-          Choose <strong>Await query</strong> and follow seat A7. The V8 queue
-          holds <strong>microtasks</strong>, small jobs that can run once the
-          current code finishes. Watch the queue when the reply arrives. Can you
-          spot the step where the promise is fulfilled but <code>lookup()</code>{' '}
-          is still paused?
+          At <code>await</code>, V8 remembers where to resume. It runs the saved
+          jobs in the order they enter the microtask queue. Compare step 5 in
+          each mode with two available database connections.
         </p>
         <AsyncRuntime />
-        <h3>Why does the code after await run later?</h3>
-        <ol>
-          <li>
-            <strong>While the query is pending</strong>, the promise holds the
-            saved handlers. V8 can serve B. Receiving network bytes alone leaves
-            the promise pending.
-          </li>
-          <li>
-            <strong>When the driver resolves its promise</strong>, V8 schedules
-            work in the microtask queue. In this version of{' '}
-            <a href="https://github.com/brianc/node-postgres/blob/master/packages/pg/lib/client.js">
-              pg’s client code
+        <RuntimeNotes title="Why does the faster query sometimes wait?">
+          <p>
+            Each call to <code>seat()</code> or <code>price()</code> sends one
+            independent query. The times are illustrative. With{' '}
+            <a href="https://node-postgres.com/features/pooling">
+              two available database connections
             </a>
-            , the driver returns a promise from <code>.catch(…)</code>. On
-            success, one microtask passes the value through that chain to the
-            promise you awaited. Other drivers can take fewer steps.
-          </li>
-          <li>
-            <strong>When the awaited promise fulfills</strong>, V8 queues the
-            job that resumes <code>lookup()</code>. Node lets V8 process
-            microtasks after the I/O callback returns. V8 runs the queued jobs
-            in order, including jobs added during that process. The function can
-            resume before the next I/O callback.
-          </li>
-        </ol>
-        <p>
-          The highlighted line moves when V8 runs that job. The value of{' '}
-          <code>await db.query(sql)</code> becomes the query result. The next
-          line returns the first row. The caller of <code>lookup()</code> gets a
-          separate promise that fulfills with that row. See{' '}
-          <a href="https://v8.dev/blog/fast-async">
-            V8’s explanation of async functions
-          </a>
-          .
-        </p>
-        <Recall
-          question="The database has replied, but B is still calculating. Can A run the line after await?"
-          answer="No. The driver still needs the main thread to decode the reply. Even after the promise fulfills, A resumes only when V8 runs its queued handler."
-        />
-        <h3>Why does the same ticket site use different routes?</h3>
-        <p>
-          Choose <strong>Seat query</strong> and stop at step 5. Then try{' '}
-          <strong>File read</strong> at the same step. While V8 serves B, which
-          component is doing A’s work?
-        </p>
-        <RuntimeTerm name="postgres">
-          <strong>PostgreSQL</strong> is the database server that stores seat
-          records and runs SQL queries. The database driver already has an open
-          network connection to PostgreSQL. It sends a query and remembers the
-          callback. On Linux, libuv can ask the OS which of many connections are
-          ready in one call. PostgreSQL spends the time checking A7. No pool
-          worker is reserved for that socket. Opening a new connection can
-          involve other work, such as looking up a host name, which can use the
-          pool.
-        </RuntimeTerm>
-        <RuntimeTerm name="files">
-          The <strong>file system</strong> is the part of the OS that organizes
-          files and handles access to their contents. A regular file can appear
-          ready even when reading its bytes will make the calling thread wait.
-          Node’s asynchronous file API lets a pool worker do that part. After
-          the read, your callback still runs on the main thread. The diagram
-          groups the file operations into one trip so you can see who waits.
-        </RuntimeTerm>
-        <p>
-          <strong>Price calculation.</strong> A promise represents an eventual
-          result. The example starts with a shopping cart already in memory.
-          Calling <code>then</code> schedules the price calculation to run a
-          little later on the same thread. For expensive JavaScript that needs
-          to run in parallel, you can give the calculation to a{' '}
-          <Link to="/article/learn-nodejs-worker-threads">worker thread</Link>.
-          That worker has its own V8 environment. The libuv pool does not
-          automatically take your JavaScript functions.
-        </p>
-        <h3>Try a real file read on Node.js</h3>
-        <p>
-          Save this as <code>read-demo.mjs</code> and run{' '}
-          <code>node read-demo.mjs</code>. The script reads its own source file.
-          The number after each message identifies the thread running that line
-          of JavaScript. Which message will appear last?
-        </p>
-        <Example file="read-demo.mjs" />
-        <details className="practice-answer">
-          <summary>Compare the output</summary>
-          <p>
-            You should see <code>Start read on 0</code>, then{' '}
-            <code>Continue on 0</code>, then <code>File callback on 0</code>{' '}
-            with the byte count. The script continued before the callback ran.
-            All three messages came from the main JavaScript thread.
+            , the queries can overlap. A single ordinary PostgreSQL connection
+            runs them in sequence.
           </p>
+          <ul>
+            <li>
+              <strong>Sequential.</strong> The second call starts only after the
+              function resumes from its first await. The two waits add up to 110
+              ms.
+            </li>
+            <li>
+              <strong>Promise.all.</strong> Calling both helpers starts the
+              queries. The function awaits one combined promise. Both results
+              arrive by 80 ms. The result array keeps the input order. If one
+              query rejects, the combined promise rejects without cancelling the
+              other query.
+            </li>
+            <li>
+              <strong>Two functions.</strong> Each promise remembers its own
+              function. In this example the first reply produces the first
+              resume job. If both replies are ready, what matters is the order
+              in which the drivers settle the promises and the jobs enter the
+              queue.
+            </li>
+          </ul>
           <p>
-            The worker is invisible in these logs because it runs native file
-            operations. Node’s{' '}
-            <a href="https://nodejs.org/docs/latest-v22.x/api/fs.html#callback-api">
-              file system documentation
+            See{' '}
+            <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all">
+              Promise.all
             </a>{' '}
-            explains which part uses the pool. The logs show where the
-            JavaScript ran.
+            and{' '}
+            <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await">
+              how await resumes
+            </a>
+            .
           </p>
-        </details>
-        <Recall
-          question="The file is ready, but B has 40 ms of JavaScript left to run. Would adding more pool threads make sendMap run immediately?"
-          answer="No. The worker has finished its part. Node needs the main thread to call sendMap. The earliest it can start is after B gives back control, at least 40 ms from now."
-        />
-        <p>
-          For the underlying mechanisms, see{' '}
-          <a href="https://nodejs.org/en/learn/getting-started/the-v8-javascript-engine">
-            V8 in Node.js
-          </a>
-          ,{' '}
-          <a href="https://docs.libuv.org/en/v1.x/design.html">
-            libuv’s I/O design
-          </a>
-          ,{' '}
-          <a href="https://docs.libuv.org/en/v1.x/threadpool.html">
-            thread pool scheduling
-          </a>{' '}
-          and the Node.js guide to{' '}
-          <a href="https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop">
-            keeping the event loop responsive
-          </a>
-          .
-        </p>
-        <p>
-          To understand what it means to return control to Node, start with a
-          single function call.
-        </p>
+        </RuntimeNotes>
+        <RuntimeNotes
+          title="Who handles the work in Node.js?"
+          terms={['v8', 'api', 'loop', 'socket', 'pool', 'driver']}
+        >
+          <Definition>
+            An <strong>asynchronous operation</strong> lets the caller continue
+            before the result is ready. PostgreSQL runs a seat query. A libuv
+            worker requests file data from the operating system. V8 runs the
+            JavaScript that uses either result.
+          </Definition>
+          <h3>Who is on the main thread?</h3>
+          <RuntimeTerm name="v8">
+            <strong>V8</strong> is the engine that executes your JavaScript. It
+            runs one piece of JavaScript at a time on this server’s main thread,
+            including the code that runs after an <code>await</code>.
+          </RuntimeTerm>
+          <RuntimeTerm name="api">
+            A <strong>Node API</strong> is a function or object that Node
+            provides to JavaScript. For files and network connections these APIs
+            connect your calls to native code, the compiled part of the runtime
+            that can call system libraries.
+          </RuntimeTerm>
+          <RuntimeTerm name="loop">
+            <strong>libuv</strong> is the library Node uses to coordinate input
+            and output. Its <strong>event loop</strong> checks for ready work
+            and delivers results to Node. In this server the loop and V8 take
+            turns on the same main thread. While V8 is running your code, the
+            loop cannot start another request handler.
+          </RuntimeTerm>
+          <h3>Who works while the main thread is free?</h3>
+          <RuntimeTerm name="socket">
+            The <strong>operating system (OS)</strong> manages network
+            connections, files and devices. A <strong>TCP socket</strong> is one
+            end of a network connection. The OS can tell libuv when bytes are
+            ready to read from the socket.
+          </RuntimeTerm>
+          <RuntimeTerm name="pool">
+            The <strong>libuv thread pool</strong> is a small group of native
+            helper threads inside the Node process. A worker can wait for a file
+            operation without tying up the main thread. Both routes eventually
+            bring the result back to Node.
+          </RuntimeTerm>
+          <p>
+            In the single-request examples, A starts the operation. B is a
+            second visitor. The moving light follows a request or result between
+            components. Dashed boxes are unused. Amber shows B running while A
+            waits. A <strong>callback</strong> is a function you give Node or a
+            library to call when the result arrives.
+          </p>
+          <h3>Who resolves the promise when I await a query?</h3>
+          <RuntimeTerm name="driver">
+            The <strong>database driver</strong> resolves the promise. It is a
+            library that speaks the database’s network protocol. Here{' '}
+            <code>db</code> is a connected client from <code>pg</code>, the
+            PostgreSQL driver for Node.js. For <code>await db.query(sql)</code>,
+            the driver sends the SQL and gives you a promise, an object that
+            represents the future result. Later, it turns the reply into rows
+            and calls <code>resolve(result)</code> on success or{' '}
+            <code>reject(error)</code> on failure.
+          </RuntimeTerm>
+          <p>
+            When V8 reaches <code>await</code>, it saves the function’s local
+            variables and its next instruction. It registers two handlers on the
+            promise. One resumes the function with a value. The other throws the
+            error at the <code>await</code>, where a <code>catch</code> block
+            can handle it. This saved work is called a{' '}
+            <strong>continuation</strong>.
+          </p>
+          <p>
+            Choose <strong>Await query</strong> and follow seat A7. The V8 queue
+            holds <strong>microtasks</strong>, small jobs that can run once the
+            current code finishes. Watch the queue when the reply arrives. Can
+            you spot the step where the promise is fulfilled but{' '}
+            <code>lookup()</code> is still paused?
+          </p>
+        </RuntimeNotes>
+        <RuntimeNotes title="How does one awaited query resume?">
+          <ol>
+            <li>
+              <strong>While the query is pending</strong>, the promise holds the
+              saved handlers. V8 can serve B. Receiving network bytes alone
+              leaves the promise pending.
+            </li>
+            <li>
+              <strong>When the driver resolves its promise</strong>, V8
+              schedules work in the microtask queue. In this version of{' '}
+              <a href="https://github.com/brianc/node-postgres/blob/master/packages/pg/lib/client.js">
+                pg’s client code
+              </a>
+              , the driver returns a promise from <code>.catch(…)</code>. On
+              success, one microtask passes the value through that chain to the
+              promise you awaited. Other drivers can take fewer steps.
+            </li>
+            <li>
+              <strong>When the awaited promise fulfills</strong>, V8 queues the
+              job that resumes <code>lookup()</code>. Node lets V8 process
+              microtasks after the I/O callback returns. V8 runs the queued jobs
+              in order, including jobs added during that process. The function
+              can resume before the next I/O callback.
+            </li>
+          </ol>
+          <p>
+            The highlighted line moves when V8 runs that job. The value of{' '}
+            <code>await db.query(sql)</code> becomes the query result. The next
+            line returns the first row. The caller of <code>lookup()</code> gets
+            a separate promise that fulfills with that row. See{' '}
+            <a href="https://v8.dev/blog/fast-async">
+              V8’s explanation of async functions
+            </a>
+            .
+          </p>
+          <Recall
+            question="The database has replied, but B is still calculating. Can A run the line after await?"
+            answer="No. The driver still needs the main thread to decode the reply. Even after the promise fulfills, A resumes only when V8 runs its queued handler."
+          />
+        </RuntimeNotes>
+        <RuntimeNotes
+          title="Compare a query, a file read and a calculation"
+          terms={['postgres', 'files']}
+        >
+          <p>
+            Choose <strong>Seat query</strong> and stop at step 5. Then try{' '}
+            <strong>File read</strong> at the same step. While V8 serves B,
+            which component is doing A’s work?
+          </p>
+          <RuntimeTerm name="postgres">
+            <strong>PostgreSQL</strong> is the database server that stores seat
+            records and runs SQL queries. The database driver already has an
+            open network connection to PostgreSQL. It sends a query and
+            remembers the callback. On Linux, libuv can ask the OS which of many
+            connections are ready in one call. PostgreSQL spends the time
+            checking A7. No pool worker is reserved for that socket. Opening a
+            new connection can involve other work, such as looking up a host
+            name, which can use the pool.
+          </RuntimeTerm>
+          <RuntimeTerm name="files">
+            The <strong>file system</strong> is the part of the OS that
+            organizes files and handles access to their contents. A regular file
+            can appear ready even when reading its bytes will make the calling
+            thread wait. Node’s asynchronous file API lets a pool worker do that
+            part. After the read, your callback still runs on the main thread.
+            The diagram groups the file operations into one trip so you can see
+            who waits.
+          </RuntimeTerm>
+          <p>
+            <strong>Price calculation.</strong> A promise represents an eventual
+            result. The example starts with a shopping cart already in memory.
+            Calling <code>then</code> schedules the price calculation to run a
+            little later on the same thread. For expensive JavaScript that needs
+            to run in parallel, you can give the calculation to a{' '}
+            <Link to="/article/learn-nodejs-worker-threads">worker thread</Link>
+            . That worker has its own V8 environment. The libuv pool does not
+            automatically take your JavaScript functions.
+          </p>
+        </RuntimeNotes>
+        <RuntimeNotes title="Try a real file read on Node.js">
+          <p>
+            Save this as <code>read-demo.mjs</code> and run{' '}
+            <code>node read-demo.mjs</code>. The script reads its own source
+            file. The number after each message identifies the thread running
+            that line of JavaScript. Which message will appear last?
+          </p>
+          <Example file="read-demo.mjs" />
+          <details className="practice-answer">
+            <summary>Compare the output</summary>
+            <p>
+              You should see <code>Start read on 0</code>, then{' '}
+              <code>Continue on 0</code>, then <code>File callback on 0</code>{' '}
+              with the byte count. The script continued before the callback ran.
+              All three messages came from the main JavaScript thread.
+            </p>
+            <p>
+              The worker is invisible in these logs because it runs native file
+              operations. Node’s{' '}
+              <a href="https://nodejs.org/docs/latest-v22.x/api/fs.html#callback-api">
+                file system documentation
+              </a>{' '}
+              explains which part uses the pool. The logs show where the
+              JavaScript ran.
+            </p>
+          </details>
+          <Recall
+            question="The file is ready, but B has 40 ms of JavaScript left to run. Would adding more pool threads make sendMap run immediately?"
+            answer="No. The worker has finished its part. Node needs the main thread to call sendMap. The earliest it can start is after B gives back control, at least 40 ms from now."
+          />
+          <p>
+            For the underlying mechanisms, see{' '}
+            <a href="https://nodejs.org/en/learn/getting-started/the-v8-javascript-engine">
+              V8 in Node.js
+            </a>
+            ,{' '}
+            <a href="https://docs.libuv.org/en/v1.x/design.html">
+              libuv’s I/O design
+            </a>
+            ,{' '}
+            <a href="https://docs.libuv.org/en/v1.x/threadpool.html">
+              thread pool scheduling
+            </a>{' '}
+            and the Node.js guide to{' '}
+            <a href="https://nodejs.org/en/learn/asynchronous-work/dont-block-the-event-loop">
+              keeping the event loop responsive
+            </a>
+            .
+          </p>
+        </RuntimeNotes>
       </>
     ),
     concept: (
