@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactElement } from 'react'
+import { useContext, useEffect, useState, type ReactElement } from 'react'
+import { RuntimePlaybackPaused } from './RuntimePlayback'
 import {
   ArrowRight,
   ArrowDownUp,
@@ -56,14 +57,15 @@ export function EventLoopWalkthrough(): ReactElement {
   const reportSent = time >= 100
   const querying = !busy && time > 0 && time < 100
 
+  const paused = useContext(RuntimePlaybackPaused)
   useEffect(() => {
-    if (!playing) return
+    if (!playing || paused) return
     const timer = window.setTimeout(() => {
       if (step === times.length - 2) setPlaying(false)
       setStep(step + 1)
     }, 2800)
     return () => window.clearTimeout(timer)
-  }, [playing, step])
+  }, [paused, playing, step])
 
   function seek(index: number) {
     setPlaying(false)

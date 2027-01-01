@@ -79,7 +79,7 @@ header {
   }
 
   .header-inner nav {
-    gap: 0.875rem;
+    gap: clamp(0.48rem, 2.4vw, 0.875rem);
     font-size: 0.8125rem;
   }
 

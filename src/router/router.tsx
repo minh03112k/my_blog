@@ -10,6 +10,12 @@ export const router = createHashRouter([
     Component: RootRoute,
     children: [
       {
+        path: 'nodejs-runtime/:example?',
+        lazy: async () => ({
+          Component: (await import('../pages/NodeRuntime')).NodeRuntime,
+        }),
+      },
+      {
         path: 'async-lab',
         lazy: async () => ({
           Component: (await import('../pages/AsyncLab')).AsyncLab,

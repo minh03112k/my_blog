@@ -172,6 +172,11 @@ const content: Content = {
           Think of that thread as the place where one JavaScript instruction
           runs at a time.
         </p>
+        <p>
+          <Link to="/nodejs-runtime">
+            Explore the Node.js runtime diagrams and glossary →
+          </Link>
+        </p>
         <BookingRequests />
         <h3>Why does the second browser get a reply first?</h3>
         <p>

@@ -1,5 +1,7 @@
 import { useState, type ReactElement } from 'react'
 import { ArrowRight } from 'lucide-react'
+import './BackendWalkthroughs.css'
+import './InterviewDiagrams.css'
 
 /** A fixed batch with equal service times makes concurrency visible independently of request rate. */
 export function ConcurrencyDiagram(): ReactElement {

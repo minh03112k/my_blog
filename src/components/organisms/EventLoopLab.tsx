@@ -1,10 +1,12 @@
 import {
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type ReactElement,
 } from 'react'
+import { RuntimePlaybackPaused } from './RuntimePlayback'
 import {
   ArrowDownUp,
   ChevronLeft,
@@ -184,14 +186,15 @@ function Player({
   const [speed, setSpeed] = useState(1)
   const last = trace.frames.length - 1
   const frame = trace.frames[index]
+  const paused = useContext(RuntimePlaybackPaused)
   useEffect(() => {
-    if (!playing) return
+    if (!playing || paused) return
     const timer = window.setTimeout(() => {
       if (index + 1 === last) setPlaying(false)
       setIndex(index + 1)
     }, 4500 / speed)
     return () => window.clearTimeout(timer)
-  }, [index, last, playing, speed])
+  }, [paused, index, last, playing, speed])
   function seek(step: number) {
     setPlaying(false)
     setIndex(step)

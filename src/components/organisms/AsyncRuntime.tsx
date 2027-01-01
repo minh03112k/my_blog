@@ -1,4 +1,17 @@
-import { useEffect, useId, useRef, useState, type ReactElement } from 'react'
+import {
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactElement,
+} from 'react'
+import {
+  runtimeGlossary,
+  runtimeExampleLabels,
+  runtimePreviews,
+} from '../../content/backend-foundations/runtime-glossary'
+import { RuntimePlaybackPaused } from './RuntimePlayback'
 import {
   ChevronLeft,
   ChevronRight,
@@ -57,7 +70,7 @@ type Example = {
 }
 
 const seat: Example = {
-  label: 'Seat query',
+  label: runtimeExampleLabels.seat,
   code: 'db.query(sql, sendSeat)',
   frames: [
     [
@@ -112,7 +125,7 @@ const seat: Example = {
 }
 
 const file: Example = {
-  label: 'File read',
+  label: runtimeExampleLabels.file,
   code: "fs.readFile('map.svg', sendMap)",
   frames: [
     [
@@ -301,34 +314,10 @@ const awaited: Example = {
   ],
 }
 
-const examples = [awaited, seat, file, price]
+const paths = { awaited, seat, file, price }
+const examples = Object.values(paths)
 
-const terms = {
-  v8: ['V8', 'Executes JavaScript and restores paused functions.'],
-  jobs: [
-    'Microtask queue',
-    'Holds jobs ready to run, including the code after await.',
-  ],
-  api: [
-    'Node APIs',
-    'Connect JavaScript to native operations such as socket reads.',
-  ],
-  driver: [
-    'Database driver',
-    'Turns SQL into messages and replies into JavaScript values.',
-  ],
-  promise: ['Query promise', 'Holds the outcome and remembers who needs it.'],
-  loop: ['libuv event loop', 'Checks for I/O and delivers ready work to Node.'],
-  socket: ['TCP socket', 'Carries bytes between Node and the database.'],
-  postgres: ['PostgreSQL', 'Runs SQL on the database server.'],
-  pool: [
-    'Thread pool',
-    'Runs native jobs that could keep the main thread waiting.',
-  ],
-  files: ['File system', 'Provides file data from memory or storage.'],
-} as const
-
-type Term = keyof typeof terms
+type Term = keyof typeof runtimePreviews
 type Station = readonly [Term, number, number, number, string, string]
 
 const queryStations: readonly Station[] = [
@@ -482,7 +471,7 @@ function RuntimeMap({
               <foreignObject x={-w / 2} y={-24} width={w} height="48">
                 <button
                   type="button"
-                  aria-label={terms[key][0] + ' definition'}
+                  aria-label={runtimeGlossary[key][0] + ' definition'}
                   onPointerEnter={(event) => {
                     if (event.pointerType === 'mouse') setPreview(key)
                   }}
@@ -522,7 +511,7 @@ function RuntimeMap({
       </svg>
       <div className="async-definition">
         <span aria-live="polite">
-          <strong>{terms[term][0]}</strong> · {terms[term][1]}
+          <strong>{runtimeGlossary[term][0]}</strong> · {runtimePreviews[term]}
         </span>
       </div>
     </div>
@@ -532,8 +521,15 @@ function RuntimeMap({
 const frameMs = 6000
 
 /** Trace one operation from JavaScript to its executor and back. */
-export function AsyncRuntime(): ReactElement {
-  const [example, setExample] = useState<Example | undefined>()
+export function AsyncRuntime({
+  path,
+  onExplain,
+}: {
+  readonly path?: keyof typeof paths | 'queries'
+  readonly onExplain?: (term: Term, role: string) => void
+}): ReactElement {
+  const [choice, setExample] = useState<Example | undefined>()
+  const example = path === 'queries' ? undefined : path ? paths[path] : choice
   const [strategy, setStrategy] = useState<Strategy>('Promise.all')
   const [fastSeat, setFastSeat] = useState(false)
   const [speed, setSpeed] = useState(1)
@@ -552,8 +548,9 @@ export function AsyncRuntime(): ReactElement {
   useEffect(() => {
     remaining.current = frameMs
   }, [example, step])
+  const paused = useContext(RuntimePlaybackPaused)
   useEffect(() => {
-    if (!playing) return
+    if (!playing || paused) return
     const started = performance.now()
     const timer = window.setTimeout(() => {
       if (step === count - 2) setMode('manual')
@@ -566,7 +563,7 @@ export function AsyncRuntime(): ReactElement {
         remaining.current - (performance.now() - started) * speed,
       )
     }
-  }, [count, playing, speed, step])
+  }, [paused, count, playing, speed, step])
   function seek(next: number) {
     setMode('manual')
     setStep(next)
@@ -576,6 +573,7 @@ export function AsyncRuntime(): ReactElement {
   }
   function explain(key: Term, role: string) {
     pause()
+    if (onExplain) return onExplain(key, role)
     if (expanded) {
       setExpanded(false)
       dialog.current?.close()
@@ -600,21 +598,23 @@ export function AsyncRuntime(): ReactElement {
         <strong>
           {example ? 'Who does the work?' : 'What appears first?'}
         </strong>
-        <select
-          aria-label="Runtime example"
-          value={example?.label ?? ''}
-          onChange={(event) => {
-            setExample(
-              examples.find((item) => item.label === event.target.value),
-            )
-            seek(0)
-          }}
-        >
-          <option value="">Two queries</option>
-          {examples.map((item) => (
-            <option key={item.label}>{item.label}</option>
-          ))}
-        </select>
+        {!path && (
+          <select
+            aria-label="Runtime example"
+            value={example?.label ?? ''}
+            onChange={(event) => {
+              setExample(
+                examples.find((item) => item.label === event.target.value),
+              )
+              seek(0)
+            }}
+          >
+            <option value="">Two queries</option>
+            {examples.map((item) => (
+              <option key={item.label}>{item.label}</option>
+            ))}
+          </select>
+        )}
         <button
           type="button"
           ref={expandButton}

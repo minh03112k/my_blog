@@ -1,0 +1,337 @@
+.runtime-guide {
+  margin: 1.45rem 0 3rem;
+  --runtime-mint: #88e5c3;
+}
+.runtime-title,
+.runtime-title button,
+.runtime-layout nav a,
+.runtime-next,
+.runtime-next a,
+.runtime-reading,
+.runtime-dialog-bar,
+.runtime-glossary label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.runtime-title,
+.runtime-next,
+.runtime-dialog-bar {
+  justify-content: space-between;
+}
+.runtime-title {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.runtime-title h1 {
+  font:
+    800 clamp(1.6rem, 4vw, 2.5rem)/1.18 Manrope,
+    sans-serif;
+  letter-spacing: -0.046em;
+}
+.runtime-title p,
+.runtime-guide-text,
+.runtime-results p,
+.runtime-results dd {
+  line-height: 1.55;
+  color: #c7c6d6;
+}
+.runtime-title p {
+  margin-top: 0.4rem;
+  color: var(--muted);
+}
+.runtime-title button,
+.runtime-layout aside select {
+  border: 1px solid #504361;
+  padding: 0.65rem 0.95rem;
+  border-radius: 0.65rem;
+  color: #d9c5ff;
+  background: #2b253a;
+  font-size: 0.93rem;
+  font-weight: 600;
+}
+.runtime-title button:hover {
+  border-color: var(--violet);
+}
+.runtime-layout {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: 0 2rem;
+  grid-template-rows: auto 1fr;
+  margin: 1.1rem 0;
+}
+.runtime-layout aside select {
+  display: none;
+}
+.runtime-layout h2,
+.runtime-results output {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 0.4rem 0 0.65rem;
+}
+.runtime-layout aside nav a {
+  gap: 0.72rem;
+  font-size: 0.93rem;
+  font-weight: 550;
+  padding: 0.76rem 0.72rem;
+  color: #bdbbcf;
+  border-radius: 0.55rem;
+  margin-bottom: 0.2rem;
+}
+.runtime-layout aside nav svg:last-child {
+  margin-left: auto;
+  visibility: hidden;
+}
+.runtime-layout aside nav a:hover,
+.runtime-title button:hover {
+  background: #312d41;
+}
+.runtime-layout aside nav a[aria-current] {
+  background: #393050;
+  color: #e4d7ff;
+}
+.runtime-layout aside nav a[aria-current] svg {
+  color: var(--violet);
+  visibility: visible;
+}
+.runtime-stage {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.runtime-terms {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.85rem;
+}
+.runtime-terms button {
+  font-size: 0.845rem;
+  padding: 0.3rem 0.47rem;
+  border-radius: 0.42rem;
+  border: 1px solid #3e414e;
+  margin: 0 0.35rem 0.4rem 0;
+  background: var(--surface);
+  color: #c4ded6;
+}
+.runtime-terms button:hover {
+  color: var(--runtime-mint);
+  border-color: currentColor;
+}
+.runtime-stage > nav {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.35rem;
+  border-bottom: 1px solid var(--line);
+}
+.runtime-stage > nav a {
+  font-size: 0.945rem;
+  padding: 0.3rem 0 0.72rem;
+  margin-bottom: -1px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.runtime-stage > nav a[aria-current],
+.runtime-stage > nav a:hover {
+  color: var(--runtime-mint);
+  border-color: currentColor;
+}
+.runtime-guide-text {
+  margin: 1rem 0;
+}
+.runtime-stage figure {
+  margin: 1rem 0;
+}
+.runtime-stage .backend-demo pre {
+  padding: 0.9rem;
+  margin: 1rem 0;
+  border-radius: 0.65rem;
+  background: var(--bg);
+  overflow: auto;
+  font-size: 0.875rem;
+}
+.runtime-next,
+.runtime-reading {
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.runtime-next {
+  margin-top: 1rem;
+}
+.runtime-next a {
+  color: var(--violet);
+  font-weight: 600;
+  padding-block: 0.45rem;
+}
+.runtime-reading {
+  border-top: 1px solid var(--line);
+  padding-top: 1.25rem;
+  gap: 0.6rem 1.6rem;
+}
+.runtime-next a:hover,
+.runtime-reading a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.runtime-glossary {
+  margin: auto;
+  width: min(36rem, 100% - 1.5rem);
+  height: min(42rem, 90dvh);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 1rem;
+  border: 1px solid #514f62;
+  padding: 1.1rem 1.25rem;
+}
+.runtime-glossary[open] {
+  display: flex;
+  flex-direction: column;
+}
+.runtime-glossary::backdrop {
+  background: #090912cf;
+}
+body:has(.runtime-glossary[open]) {
+  overflow: hidden;
+}
+.runtime-dialog-bar h2 {
+  font:
+    750 1.25rem Manrope,
+    sans-serif;
+}
+.runtime-dialog-bar button {
+  padding: 0.55rem;
+  border-radius: 0.55rem;
+  background: var(--bg);
+}
+.runtime-glossary label {
+  margin: 0.85rem 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.55rem;
+  background: var(--bg);
+  color: var(--muted);
+}
+.runtime-glossary label:focus-within {
+  outline: 2px solid var(--violet);
+}
+.runtime-glossary input {
+  width: 100%;
+  color: var(--text);
+  outline: none;
+}
+.runtime-results {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.4rem;
+  font-size: 0.94rem;
+}
+.runtime-results section {
+  padding: 1rem;
+  border-radius: 0.65rem;
+  background: #2f2a40;
+  margin-bottom: 1.25rem;
+}
+.runtime-results h3,
+.runtime-results dt,
+.runtime-results strong {
+  font-weight: 650;
+  color: var(--runtime-mint);
+  margin-bottom: 0.25rem;
+}
+.runtime-results strong {
+  display: block;
+  margin-top: 0.8rem;
+  color: #d7beff;
+}
+.runtime-results dl div {
+  padding: 0.85rem 0;
+  border-top: 1px solid #3b3b4d;
+}
+@media (min-width: 47.01rem) and (max-width: 60rem) {
+  .runtime-guide {
+    margin-inline: -0.5rem;
+  }
+  .runtime-layout {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    gap: 0 1rem;
+  }
+  .runtime-layout aside nav a {
+    font-size: 0.875rem;
+    gap: 0.55rem;
+    padding-inline: 0.5rem;
+  }
+  .runtime-stage > nav {
+    column-gap: 0.85rem;
+  }
+  .runtime-stage > nav a {
+    font-size: 0.875rem;
+  }
+}
+@media (max-width: 47rem) {
+  .runtime-guide {
+    margin: 1.25rem -0.65rem 2rem;
+  }
+  .runtime-title {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.45rem;
+    padding-bottom: 1rem;
+  }
+  .runtime-title > div,
+  .runtime-layout aside {
+    display: contents;
+  }
+  .runtime-title button {
+    padding: 0.5rem 0.65rem;
+    font-size: 0.83rem;
+  }
+  .runtime-title p {
+    grid-column: 1/-1;
+    grid-row: 2;
+    font-size: 0.9rem;
+    margin: 0;
+  }
+  .runtime-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+    margin: 1rem 0;
+  }
+  .runtime-layout aside nav {
+    display: none;
+  }
+  .runtime-layout aside select {
+    display: block;
+    width: 100%;
+    background: var(--surface);
+    color: var(--text);
+  }
+  .runtime-stage {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .runtime-terms {
+    margin-top: 0;
+  }
+  .runtime-stage > nav {
+    gap: 0.2rem 1rem;
+  }
+  .runtime-stage > nav a {
+    font-size: 0.875rem;
+    padding: 0.45rem 0;
+  }
+  .runtime-guide-text {
+    margin: 0.75rem 0;
+    font-size: 0.93rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .runtime-stage > nav:has(a:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

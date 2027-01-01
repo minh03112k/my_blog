@@ -114,6 +114,16 @@ The course starts with five Node.js runtime lessons and an environment configura
 
 Add a standard paired topic to `src/content/backend-foundations/index.ts` with the matching interview slug. Add the explanation and source to `lessons.ts`. The React template in `BackendFoundations.tsx` renders semantic HTML with Tailwind. The notebook loads the course metadata and the article route loads the lesson text. Other series continue to use Markdown.
 
+### Explore the Node.js runtime
+
+Open **Runtime** at `#/nodejs-runtime`. Choose a use case and switch examples to compare how Node.js handles the work. Each example has its own link. **Glossary** searches the terms and definitions in `src/content/backend-foundations/runtime-glossary.ts`. Edit the groups, prompts and links in `src/pages/NodeRuntime.tsx`.
+
+- In **HTTP requests**, step through the two browsers. Check that B receives the chart before A receives the seat result.
+- In **Network & files**, compare the socket and file paths. Select the thread pool in the file diagram, close the definition and check that the same step is visible.
+- Open `#/nodejs-runtime/memory` directly. Follow a reply from the driver through the microtask queue to the saved call. Check the same diagram at `#/async-lab`.
+- In **Resource limits**, select **Backpressure** and move to turn 9. Compare **Wait for drain** with **Keep writing**. The latter should leave ten chunks buffered.
+- Try the topic menu at phone width and the topic links at desktop width. Check keyboard navigation, reduced motion and the original event loop lesson.
+
 ### Check the event loop lesson
 
 The lesson opens with a definition. The async work section keeps the interactive diagram visible and puts longer explanations in expandable notes. Check each example with a keyboard and reduced motion at phone and desktop widths.

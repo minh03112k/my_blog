@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactElement } from 'react'
+import { useContext, useEffect, useState, type ReactElement } from 'react'
+import { RuntimePlaybackPaused } from './RuntimePlayback'
 import {
   ArrowDown,
   ArrowUp,
@@ -304,14 +305,15 @@ export function BookingRequests(): ReactElement {
   const [playing, setPlaying] = useState(false)
   const moment = moments[step] ?? moments[0]
   const last = step === moments.length - 1
+  const paused = useContext(RuntimePlaybackPaused)
   useEffect(() => {
-    if (!playing) return
+    if (!playing || paused) return
     const timer = window.setTimeout(() => {
       if (step === moments.length - 2) setPlaying(false)
       setStep(step + 1)
     }, 6500)
     return () => window.clearTimeout(timer)
-  }, [step, playing])
+  }, [paused, step, playing])
 
   function seek(next: number) {
     setPlaying(false)
