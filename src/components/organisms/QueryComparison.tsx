@@ -207,6 +207,20 @@ export function QueryComparison({
           )}
         </div>
       </div>
+      <div className="query-stack query-heap">
+        <strong>V8 heap</strong>
+        <div>
+          {frame.saved.length === 0 ? (
+            <em>No paused calls</em>
+          ) : (
+            frame.saved.map(({ fn, promise }) => (
+              <span key={fn}>
+                {fn} · {promise}
+              </span>
+            ))
+          )}
+        </div>
+      </div>
       <div className="query-bottom">
         <code aria-label="Example code">
           {listings[strategy].map((text, i) => (

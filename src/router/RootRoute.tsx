@@ -15,6 +15,10 @@ export function RootRoute() {
     const article = articles.find(
       (article) => location.pathname === `/article/${article.slug}`,
     )
+    if (location.pathname === '/async-lab') {
+      document.title = 'Where does await go? | Dev Notes'
+      return
+    }
     if (location.pathname.split('/')[1] === 'training') {
       document.title = 'My Learning Training | Dev Notes'
       return

@@ -422,3 +422,12 @@
     margin-right: 0.15rem;
   }
 }
+
+.query-heap {
+  --query: #c3a9ff;
+  margin-top: 0.18rem;
+  padding-block: 0.12rem;
+}
+.query-heap span + span::before {
+  content: '·';
+}

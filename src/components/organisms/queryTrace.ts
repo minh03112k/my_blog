@@ -2,7 +2,10 @@
 export type Strategy = 'Sequential' | 'Promise.all' | 'Two functions'
 export type Query = 'Seat' | 'Price'
 type QueryState = 'Waiting' | 'Running' | 'Reply' | 'Fulfilled'
+type Saved = { fn: string; promise: Query | 'Both'; line: number }
 type Frame = {
+  saved: readonly Saved[]
+  motion: 'save' | 'resume' | 'send' | 'reply' | 'resolve' | 'queue' | undefined
   active: 'postgres' | 'loop' | 'driver' | 'jobs' | 'v8'
   title: string
   detail: string
@@ -59,6 +62,7 @@ export function queryTrace(strategy: Strategy, fastSeat: boolean) {
     : Math.max(durations.Seat, durations.Price)
   const states: Frame['states'] = { Seat: 'Waiting', Price: 'Waiting' }
   const frames: Frame[] = []
+  const saved = new Map<string, Saved>()
   const caller = ['Caller']
   const name = (q: Query) => (separate ? 'load' + q + '()' : 'load()')
   const body = (q: Query) => (q === 'Seat' ? 1 : 4)
@@ -72,8 +76,11 @@ export function queryTrace(strategy: Strategy, fastSeat: boolean) {
     line?: number,
     active: Frame['active'] = 'v8',
     job?: string,
+    motion?: Frame['motion'],
   ) {
     frames.push({
+      saved: [...saved.values()],
+      motion,
       title,
       detail,
       stack,
@@ -120,21 +127,26 @@ export function queryTrace(strategy: Strategy, fastSeat: boolean) {
           : ' The call happens before await pauses the function.'),
       [...stack, call],
       line,
+      'v8',
+      undefined,
+      'send',
     )
   }
   function suspend(q: Query, line: number, initial: boolean) {
     const fn = name(q)
     status =
       separate && q === 'Price' ? 'Both functions paused' : fn + ' paused'
+    saved.set(fn, { fn, promise: together ? 'Both' : q, line: line + 1 })
     add(
       'Pause at await',
-      'V8 saves where ' +
+      'V8 saves ' +
         fn +
-        ' will continue when ' +
-        (together ? 'the combined promise' : 'the ' + q + ' promise') +
-        ' settles. Its frame leaves the stack.',
+        '’s resume point and needed values on the heap. The awaited promise gets a handler that refers to this state.',
       initial ? caller : [],
       line,
+      'v8',
+      undefined,
+      'save',
     )
     if (initial)
       add(
@@ -169,8 +181,8 @@ export function queryTrace(strategy: Strategy, fastSeat: boolean) {
   add(
     'The caller finishes',
     sequential
-      ? 'Only Seat is running. The main thread can handle other work while load() waits.'
-      : 'Both queries run on separate connections. The main thread is free to handle other work.',
+      ? 'Only Seat is running. Its promise keeps the resume handler reachable. The queue is empty.'
+      : 'Both queries run on separate connections. V8 keeps the paused state on the heap. No resume job is queued yet.',
     [],
     undefined,
     'postgres',
@@ -185,6 +197,8 @@ export function queryTrace(strategy: Strategy, fastSeat: boolean) {
       [],
       undefined,
       'loop',
+      undefined,
+      'reply',
     )
     states[q] = 'Fulfilled'
     const job = together ? 'Store ' + q : 'Resume ' + name(q)
@@ -197,14 +211,19 @@ export function queryTrace(strategy: Strategy, fastSeat: boolean) {
       undefined,
       'driver',
       job,
+      'resolve',
     )
     add(
       'Run microtasks next',
-      'The callback has returned. V8 takes the next job from the queue.',
+      'The driver has returned. The queued job can now run. ' +
+        (together
+          ? 'It will fill one result slot.'
+          : 'It holds a reference to the saved state for ' + name(q) + '.'),
       [],
       undefined,
       'jobs',
       job,
+      'queue',
     )
     if (together) {
       status = last
@@ -221,11 +240,13 @@ export function queryTrace(strategy: Strategy, fastSeat: boolean) {
         undefined,
         'jobs',
         last ? 'Resume load()' : undefined,
+        'resume',
       )
       if (!last) return
     }
     const fn = name(q)
     status = separate && !last ? name(second) + ' paused' : 'Running ' + fn
+    saved.delete(fn)
     add(
       'Resume ' + fn,
       'The microtask restores ' +
@@ -235,6 +256,9 @@ export function queryTrace(strategy: Strategy, fastSeat: boolean) {
         '. The original caller has finished.',
       [fn],
       separate ? body(q) : together || !last ? 1 : 2,
+      'v8',
+      undefined,
+      'resume',
     )
     if (sequential && !last) {
       start('Price', ['load()'], 2)

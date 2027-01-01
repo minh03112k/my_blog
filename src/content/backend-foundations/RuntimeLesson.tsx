@@ -306,6 +306,11 @@ const content: Content = {
           Next to follow the call stack. The rightmost frame runs now. Watch
           which function returns when the first reply arrives.
         </p>
+        <p>
+          <Link to="/async-lab">
+            Open the interactive map of V8 memory and the microtask queue →
+          </Link>
+        </p>
         <AsyncRuntime />
         <RuntimeNotes title="Why does one function wait when another can resume?">
           <p>
