@@ -96,7 +96,9 @@ function trace(
       ? [
           'jobs',
           first + ' takes the ' + slot + ' slot',
-          'V8 runs the input handler. No function resumes yet. The other result is missing.',
+          'Promise.all saves ' +
+            first +
+            '. The combined promise is pending, so load() cannot display the ticket yet.',
         ]
       : sequential
         ? [
@@ -107,9 +109,11 @@ function trace(
         : [
             'v8',
             resume(first) + ' resumes first',
-            'V8 runs the first queued continuation. ' +
+            'V8 resumes the function waiting for ' +
+              first +
+              '. The page updates while ' +
               resume(second) +
-              ' is still waiting.',
+              ' still waits.',
           ],
     [
       'loop',
@@ -181,7 +185,23 @@ export function QueryComparison({
   const first = sequential || fastSeat ? 'Seat' : 'Price'
   const second = first === 'Seat' ? 'Price' : 'Seat'
   const durations = { Seat: fastSeat ? 30 : 80, Price: fastSeat ? 80 : 30 }
-  const total = sequential ? 110 : 80
+  const serialTime = durations.Seat + durations.Price
+  const parallelTime = Math.max(durations.Seat, durations.Price)
+  const faster = fastSeat ? 'Seat' : 'Price'
+  const total = sequential ? serialTime : parallelTime
+  const firstDisplay = {
+    Sequential: 'Both at ' + serialTime + ' ms',
+    'Promise.all': 'Both at ' + parallelTime + ' ms',
+    'Two functions': faster + ' at ' + durations[faster] + ' ms',
+  }
+  const difference = {
+    Sequential:
+      'Wait for Seat before starting Price. Use this when Price needs Seat.',
+    'Promise.all':
+      'Start both queries. One function waits for both results to show the ticket.',
+    'Two functions':
+      'Start both queries. Each function shows its own result as soon as it can.',
+  }
   const time = step === 0 ? 0 : step < 5 ? durations[first] : total
   const moments = trace(strategy, first, second)
   const [active, title, detail] = moments[step] ?? moments[0]
@@ -249,9 +269,13 @@ export function QueryComparison({
             onClick={() => onStrategy(item)}
           >
             {item}
+            <small>{firstDisplay[item]}</small>
           </button>
         ))}
       </fieldset>
+      <div className="query-difference" aria-live="polite">
+        {difference[strategy]}
+      </div>
       <div className="query-timing">
         <div className="query-clock">
           <span>
@@ -278,8 +302,8 @@ export function QueryComparison({
                   className="query-bar"
                   data-waiting={waiting}
                   style={{
-                    left: (100 * start) / 110 + '%',
-                    width: (100 * duration) / 110 + '%',
+                    left: (100 * start) / serialTime + '%',
+                    width: (100 * duration) / serialTime + '%',
                   }}
                 >
                   <div
@@ -291,7 +315,7 @@ export function QueryComparison({
                     }}
                   />
                 </div>
-                <i style={{ left: (100 * time) / 110 + '%' }} />
+                <i style={{ left: (100 * time) / serialTime + '%' }} />
               </div>
               <span>
                 {ready
@@ -306,8 +330,8 @@ export function QueryComparison({
           )
         })}
         <div className="query-scale" aria-hidden="true">
-          {[0, 30, 80, 110].map((t) => (
-            <span key={t} style={{ left: (100 * t) / 110 + '%' }}>
+          {[0, durations[faster], parallelTime, serialTime].map((t) => (
+            <span key={t} style={{ left: (100 * t) / serialTime + '%' }}>
               {t}
             </span>
           ))}

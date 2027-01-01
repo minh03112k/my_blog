@@ -36,8 +36,24 @@
 .async-player .query-comparison fieldset button:hover {
   color: white;
 }
+.query-comparison fieldset small {
+  display: block;
+  font-size: 0.87em;
+  margin-top: 0.2rem;
+  font-weight: 500;
+  color: #bab7ca;
+}
+.query-comparison fieldset [aria-pressed='true'] small {
+  color: #e0d1ff;
+}
+.query-difference {
+  margin-top: 0.5rem;
+  line-height: 1.4;
+  font-size: 0.9rem;
+  min-height: 2.8em;
+}
 .query-timing {
-  padding: 0.7rem 0 1.65rem;
+  padding: 0 0 1.35rem;
 }
 .query-clock,
 .query-row {
@@ -291,6 +307,10 @@
     --track-status: 3.4rem;
     --track-gap: 0.5rem;
   }
+  .query-difference {
+    font-size: 0.82rem;
+    min-height: 2.8em;
+  }
   .query-row span:first-child {
     display: grid;
     line-height: 1.1;
@@ -318,13 +338,13 @@
   }
   .async-player .query-comparison fieldset button {
     font-size: 0.77rem;
-    padding: 0.15rem;
+    padding: 0.32rem 0;
   }
   .query-caption strong {
     margin: 0;
   }
   .query-timing {
-    padding: 0.4rem 0 1.2rem;
+    padding: 0 0 1.2rem;
   }
   .query-clock {
     margin: 0;

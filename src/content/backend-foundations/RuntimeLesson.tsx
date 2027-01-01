@@ -300,42 +300,51 @@ const content: Content = {
     'async-work': (
       <>
         <p>
-          At <code>await</code>, V8 remembers where to resume. It runs the saved
-          jobs in the order they enter the microtask queue. Compare step 5 in
-          each mode with two available database connections.
+          <strong>What changes when the price arrives first?</strong> With{' '}
+          <code>Promise.all</code>, the ticket page waits for the seat too. With
+          two independent functions, the page can show the price right away.
+          Compare step 5 in both modes.
         </p>
         <AsyncRuntime />
-        <RuntimeNotes title="Why does the faster query sometimes wait?">
+        <RuntimeNotes title="Why does one function wait when another can resume?">
           <p>
-            Each call to <code>seat()</code> or <code>price()</code> sends one
-            independent query. The times are illustrative. With{' '}
-            <a href="https://node-postgres.com/features/pooling">
-              two available database connections
-            </a>
-            , the queries can overlap. A single ordinary PostgreSQL connection
-            runs them in sequence.
+            At <code>await</code>, V8 saves where to resume and attaches a
+            handler to the promise. When that promise fulfills, V8 queues the
+            handler as a microtask. It runs those jobs in the order they enter
+            the queue.
           </p>
           <ul>
             <li>
-              <strong>Sequential.</strong> The second call starts only after the
-              function resumes from its first await. The two waits add up to 110
-              ms.
+              <strong>Sequential.</strong> One function pauses twice. It resumes
+              once to start the second query and again to show the ticket.
             </li>
             <li>
-              <strong>Promise.all.</strong> Calling both helpers starts the
-              queries. The function awaits one combined promise. Both results
-              arrive by 80 ms. The result array keeps the input order. If one
-              query rejects, the combined promise rejects without cancelling the
-              other query.
+              <strong>Promise.all.</strong> One function awaits a combined
+              promise. The first result fills its slot. The last one lets the
+              function resume with both values in input order.
             </li>
             <li>
-              <strong>Two functions.</strong> Each promise remembers its own
-              function. In this example the first reply produces the first
-              resume job. If both replies are ready, what matters is the order
-              in which the drivers settle the promises and the jobs enter the
-              queue.
+              <strong>Two functions.</strong> Each awaits its own promise.
+              Whichever resume job enters the queue first runs first. Here the
+              two functions update separate parts of the page.
             </li>
           </ul>
+          <p>
+            What matters is <strong>which promise each function awaits</strong>.
+            A third function can use{' '}
+            <code>await Promise.all([loadSeat(), loadPrice()])</code> to wait
+            for both updates. These functions display the values without
+            returning them, so the caller gets{' '}
+            <code>[undefined, undefined]</code>. If either rejects, the combined
+            promise rejects without cancelling the other operation.
+          </p>
+          <p>
+            These example times assume{' '}
+            <a href="https://node-postgres.com/features/pooling">
+              two available database connections
+            </a>
+            . On one ordinary PostgreSQL connection, queries run in sequence.
+          </p>
           <p>
             See{' '}
             <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all">

@@ -595,7 +595,9 @@ export function AsyncRuntime(): ReactElement {
   const player = (
     <div className="async-player" data-mode={mode}>
       <div className="async-header">
-        <strong>{example ? 'Who does the work?' : 'Who resumes first?'}</strong>
+        <strong>
+          {example ? 'Who does the work?' : 'What appears first?'}
+        </strong>
         <select
           aria-label="Runtime example"
           value={example?.label ?? ''}

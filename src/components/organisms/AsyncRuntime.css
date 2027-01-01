@@ -256,7 +256,7 @@
 }
 .async-trace dialog {
   width: min(100% - 1rem, 54rem);
-  padding: 1.3rem;
+  padding: clamp(0.65rem, 2.5vw, 1.3rem);
   margin: auto;
   background: var(--surface);
   color: var(--text);
