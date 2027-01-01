@@ -9,7 +9,8 @@ import {
   Minimize2,
 } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { QueryComparison, type Strategy } from './QueryComparison'
+import { QueryComparison } from './QueryComparison'
+import { queryTrace, type Strategy } from './queryTrace'
 import './AsyncRuntime.css'
 
 const routes = {
@@ -543,7 +544,8 @@ export function AsyncRuntime(): ReactElement {
   const [step, setStep] = useState(0)
   const [mode, setMode] = useState<'manual' | 'playing' | 'paused'>('manual')
   const frame = example && (example.frames[step] ?? example.frames[0])
-  const count = example?.frames.length ?? 9
+  const trace = queryTrace(strategy, fastSeat)
+  const count = example?.frames.length ?? trace.frames.length
   const last = step === count - 1
   const playing = mode === 'playing'
   const remaining = useRef(frameMs)
@@ -626,9 +628,27 @@ export function AsyncRuntime(): ReactElement {
         <QueryComparison
           step={step}
           strategy={strategy}
-          fastSeat={fastSeat}
+          trace={trace}
           onStrategy={(item) => {
-            pause()
+            if (item === strategy) return
+            const next = queryTrace(item, fastSeat)
+            // Keep equivalent reply milestones aligned when comparing strategies.
+            const target = last
+              ? next.frames.length - 1
+              : step < trace.waiting
+                ? 0
+                : step === trace.secondReply - 1
+                  ? next.secondReply - 1
+                  : step < trace.secondReply
+                    ? Math.min(
+                        next.secondReply - 1,
+                        next.waiting + step - trace.waiting,
+                      )
+                    : Math.min(
+                        next.frames.length - 1,
+                        next.secondReply + step - trace.secondReply,
+                      )
+            seek(target)
             setStrategy(item)
           }}
           onSwap={() => {

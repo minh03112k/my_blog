@@ -302,8 +302,9 @@ const content: Content = {
         <p>
           <strong>What changes when the price arrives first?</strong> With{' '}
           <code>Promise.all</code>, the ticket page waits for the seat too. With
-          two independent functions, the page can show the price right away.
-          Compare step 5 in both modes.
+          two independent functions, the page can show the price right away. Use
+          Next to follow the call stack. The rightmost frame runs now. Watch
+          which function returns when the first reply arrives.
         </p>
         <AsyncRuntime />
         <RuntimeNotes title="Why does one function wait when another can resume?">

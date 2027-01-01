@@ -7,13 +7,10 @@ import {
   ListOrdered,
   RefreshCw,
 } from 'lucide-react'
+import { listings, type queryTrace, type Strategy } from './queryTrace'
 import './QueryComparison.css'
 
 const strategies = ['Sequential', 'Promise.all', 'Two functions'] as const
-/** Controls which promise each function awaits. */
-export type Strategy = (typeof strategies)[number]
-type Query = 'Seat' | 'Price'
-
 const components = [
   ['postgres', 'PostgreSQL', Database],
   ['loop', 'libuv', RefreshCw],
@@ -23,172 +20,42 @@ const components = [
 ] as const
 type Component = (typeof components)[number][0]
 
-const listings = {
-  Sequential: [
-    'async function load() {',
-    '  const a = await seat()',
-    '  const b = await price()',
-    '  show(a, b)',
-    '}',
-  ],
-  'Promise.all': [
-    'async function load() {',
-    '  const [a, b] = await Promise.all([',
-    '    seat(), price()',
-    '  ])',
-    '  show(a, b)',
-    '}',
-  ],
-  'Two functions': [
-    'async function loadSeat() {',
-    '  showSeat(await seat())',
-    '}',
-    'async function loadPrice() {',
-    '  showPrice(await price())',
-    '}',
-    'loadSeat()',
-    'loadPrice()',
-  ],
-}
-
-type Moment = readonly [component: Component, title: string, detail: string]
-
-function trace(
-  strategy: Strategy,
-  first: Query,
-  second: Query,
-): readonly [Moment, ...Moment[]] {
-  const sequential = strategy === 'Sequential'
-  const together = strategy === 'Promise.all'
-  const resume = (query: Query) =>
-    query === 'Seat' ? 'loadSeat()' : 'loadPrice()'
-  const slot = first === 'Seat' ? 'first' : 'second'
-  return [
-    [
-      'postgres',
-      sequential ? 'Only Seat starts' : 'Both queries start',
-      sequential
-        ? 'load() pauses at its first await. The call to price() has to wait.'
-        : together
-          ? 'Both calls start work on separate connections. load() waits on one combined promise.'
-          : 'Each function pauses on its own promise. V8 saves two places to resume.',
-    ],
-    [
-      'loop',
-      first + ' replies first',
-      'The OS reports a readable socket. The event loop delivers the bytes to Node.',
-    ],
-    [
-      'driver',
-      first + ' is ready',
-      'The driver reads the reply and fulfills the matching promise. This step includes its internal jobs.',
-    ],
-    [
-      'jobs',
-      together
-        ? 'Queue a result handler'
-        : 'Queue ' + (sequential ? 'load()' : resume(first)),
-      together
-        ? 'The combined promise is still pending. This job saves just one result.'
-        : 'V8 queues the handler it saved on this promise at await.',
-    ],
-    together
-      ? [
-          'jobs',
-          first + ' takes the ' + slot + ' slot',
-          'Promise.all saves ' +
-            first +
-            '. The combined promise is pending, so load() cannot display the ticket yet.',
-        ]
-      : sequential
-        ? [
-            'v8',
-            'load() starts Price',
-            'V8 resumes after the first await. The next line starts Price and pauses load() again.',
-          ]
-        : [
-            'v8',
-            resume(first) + ' resumes first',
-            'V8 resumes the function waiting for ' +
-              first +
-              '. The page updates while ' +
-              resume(second) +
-              ' still waits.',
-          ],
-    [
-      'loop',
-      second + ' replies',
-      'The event loop delivers the next reply. Node can now run the driver’s callback.',
-    ],
-    [
-      'driver',
-      second + ' is ready',
-      'The driver decodes the second reply. Its promise can now deliver the value.',
-    ],
-    [
-      'jobs',
-      together
-        ? 'Queue load() once'
-        : 'Queue ' + (sequential ? 'load()' : resume(second)),
-      together
-        ? 'V8 stores the last value. The combined promise fulfills with [Seat, Price] in input order.'
-        : 'The next saved continuation joins the queue. V8 runs these jobs in the order they were queued.',
-    ],
-    [
-      'v8',
-      together
-        ? 'load() resumes once'
-        : sequential
-          ? 'load() resumes again'
-          : resume(second) + ' resumes next',
-      together
-        ? 'show(a, b) gets Seat and Price in input order, whichever query finished first.'
-        : sequential
-          ? 'Two waits in a row add up. show(a, b) runs only after the second await.'
-          : 'Each function resumed when its own job ran. V8 never ranks queries by their position in the code.',
-    ],
-  ]
-}
-
-function activeLine(strategy: Strategy, step: number, first: Query): number {
-  switch (strategy) {
-    case 'Sequential':
-      return step < 4 ? 1 : step < 8 ? 2 : 3
-    case 'Promise.all':
-      return step === 8 ? 4 : step === 0 ? 2 : 1
-    case 'Two functions': {
-      if (step === 0) return -1
-      const seatActive = step <= 4 ? first === 'Seat' : first === 'Price'
-      return seatActive ? 1 : 4
-    }
-  }
-}
-
-/** Nine shared checkpoints let the reader compare the same reply in each strategy. */
+/** Compare the caller, suspended functions and database replies. */
 export function QueryComparison({
   step,
   strategy,
-  fastSeat,
+  trace,
   onStrategy,
   onSwap,
   explain,
 }: {
   readonly step: number
   readonly strategy: Strategy
-  readonly fastSeat: boolean
+  readonly trace: ReturnType<typeof queryTrace>
   readonly onStrategy: (strategy: Strategy) => void
   readonly onSwap: () => void
   readonly explain: (key: Component, role: string) => void
 }): ReactElement {
   const [preview, setPreview] = useState<Component | null>(null)
   const sequential = strategy === 'Sequential'
-  const first = sequential || fastSeat ? 'Seat' : 'Price'
-  const second = first === 'Seat' ? 'Price' : 'Seat'
-  const durations = { Seat: fastSeat ? 30 : 80, Price: fastSeat ? 80 : 30 }
+  const { frames, durations, total, first, second } = trace
+  const frame = frames[step]
+  if (!frame) throw new RangeError('Invalid query step')
+  const {
+    active,
+    title,
+    detail,
+    time,
+    current,
+    line,
+    status,
+    job,
+    states,
+    stack,
+  } = frame
   const serialTime = durations.Seat + durations.Price
   const parallelTime = Math.max(durations.Seat, durations.Price)
-  const faster = fastSeat ? 'Seat' : 'Price'
-  const total = sequential ? serialTime : parallelTime
+  const faster = durations.Seat < durations.Price ? 'Seat' : 'Price'
   const firstDisplay = {
     Sequential: 'Both at ' + serialTime + ' ms',
     'Promise.all': 'Both at ' + parallelTime + ' ms',
@@ -202,10 +69,6 @@ export function QueryComparison({
     'Two functions':
       'Start both queries. Each function shows its own result as soon as it can.',
   }
-  const time = step === 0 ? 0 : step < 5 ? durations[first] : total
-  const moments = trace(strategy, first, second)
-  const [active, title, detail] = moments[step] ?? moments[0]
-  const current = step < 5 ? first : second
   const roles = {
     postgres: sequential
       ? 'Runs Seat, then Price after load() starts it.'
@@ -228,36 +91,8 @@ export function QueryComparison({
         ? 'Resumes load() only after both results arrive.'
         : sequential
           ? 'Resumes load() to start Price, then resumes it again to display both results.'
-          : 'Runs the saved continuations one at a time in microtask order.',
+          : 'Enters each function in call order, then resumes each one in microtask order.',
   }
-  const line = activeLine(strategy, step, first)
-  const seatDone = step >= (first === 'Seat' ? 4 : 7)
-  const priceDone = step >= (first === 'Price' ? 4 : 7)
-  const status =
-    strategy === 'Promise.all'
-      ? 'Results   [ ' +
-        (seatDone ? 'Seat' : '…') +
-        ', ' +
-        (priceDone ? 'Price' : '…') +
-        ' ]'
-      : sequential
-        ? step < 4
-          ? 'Waiting for Seat'
-          : step < 8
-            ? 'Waiting for Price'
-            : 'Both queries complete'
-        : step < 4
-          ? 'Both functions paused'
-          : step < 8
-            ? first + ' displayed'
-            : first + ' → ' + second
-  const queued = (step >= 2 && step <= 3) || (step >= 6 && step <= 7)
-  const job =
-    strategy === 'Promise.all' && step < 7
-      ? 'Store ' + current
-      : strategy !== 'Two functions'
-        ? 'Resume load()'
-        : 'Resume load' + current + '()'
   return (
     <div className="query-comparison">
       <fieldset aria-label="Query strategy">
@@ -289,9 +124,7 @@ export function QueryComparison({
         {(['Seat', 'Price'] as const).map((query) => {
           const start = query === 'Price' && sequential ? durations.Seat : 0
           const duration = durations[query]
-          const received = step >= (query === first ? 1 : 5)
-          const ready = step >= (query === first ? 2 : 6)
-          const waiting = sequential && query === 'Price' && step < 4
+          const waiting = states[query] === 'Waiting'
           return (
             <div key={query} className="query-row" data-query={query}>
               <span>
@@ -317,15 +150,7 @@ export function QueryComparison({
                 </div>
                 <i style={{ left: (100 * time) / serialTime + '%' }} />
               </div>
-              <span>
-                {ready
-                  ? 'Fulfilled'
-                  : received
-                    ? 'Reply'
-                    : waiting
-                      ? 'Waiting'
-                      : 'Running'}
-              </span>
+              <span>{states[query]}</span>
             </div>
           )
         })}
@@ -368,15 +193,19 @@ export function QueryComparison({
         ) : (
           <>
             <span>{status}</span>
-            <span>
-              {queued
-                ? 'Queued · ' + job
-                : step === 0
-                  ? 'Select any component for its role'
-                  : 'Queue empty'}
-            </span>
+            <span>{job ? 'Queued · ' + job : 'Queue empty'}</span>
           </>
         )}
+      </div>
+      <div className="query-stack" data-query={current}>
+        <strong>Call stack</strong>
+        <div key={step}>
+          {stack.length === 0 ? (
+            <em>Empty</em>
+          ) : (
+            stack.map((fn) => <span key={fn}>{fn}</span>)
+          )}
+        </div>
       </div>
       <div className="query-bottom">
         <code aria-label="Example code">
