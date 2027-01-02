@@ -12,6 +12,8 @@ import {
   Clock3,
   Cpu,
   Globe,
+  LayoutList,
+  GitFork,
   Layers,
   Network,
   Search,
@@ -23,6 +25,7 @@ import {
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { RuntimePlaybackPaused } from '../components/organisms/RuntimePlayback'
+import { RuntimeDiagram } from '../components/organisms/RuntimeDiagram'
 import { BookingRequests } from '../components/organisms/BookingRequests'
 import { AsyncRuntime } from '../components/organisms/AsyncRuntime'
 import { ThreadTimeline } from '../components/organisms/ThreadTimeline'
@@ -376,7 +379,13 @@ const examples = topics.flatMap((topic) => topic.examples)
 const glossary = Object.entries(runtimeGlossary).sort(([, a], [, b]) =>
   a[0].localeCompare(b[0]),
 )
-type Lookup = { readonly term?: RuntimeTerm; readonly role?: string }
+type Lookup =
+  | { readonly term?: never; readonly role?: never; readonly action?: never }
+  | {
+      readonly term: RuntimeTerm
+      readonly role?: string
+      readonly action?: ReactElement
+    }
 
 function Glossary({
   lookup,
@@ -431,6 +440,7 @@ function Glossary({
                 <strong>In this example</strong> {lookup.role}
               </p>
             )}
+            {lookup.action}
           </section>
         )}
         <output>
@@ -456,6 +466,23 @@ function Glossary({
   )
 }
 
+const mapId = 'map'
+
+function RuntimeTabs({ map }: { readonly map: boolean }) {
+  return (
+    <nav className="runtime-tabs" aria-label="Runtime views">
+      <Link to="/nodejs-runtime" aria-current={!map ? 'page' : undefined}>
+        <LayoutList size={16} />
+        Examples
+      </Link>
+      <Link to={examplePath(mapId)} aria-current={map ? 'page' : undefined}>
+        <GitFork size={16} />
+        Runtime map
+      </Link>
+    </nav>
+  )
+}
+
 /** Every example has a shareable URL. Switching examples unmounts the previous player. */
 export function NodeRuntime(): ReactElement {
   const { example = topics[0].examples[0].id } = useParams()
@@ -464,6 +491,43 @@ export function NodeRuntime(): ReactElement {
     null,
   )
   if (lookup && lookup.example !== example) setLookup(null)
+  if (example === mapId)
+    return (
+      <section className="runtime-guide">
+        <div className="runtime-title map-title">
+          <div>
+            <h1>Node.js runtime</h1>
+            <p>
+              Switch use cases to trace the work. Select a component to inspect
+              it.
+            </p>
+          </div>
+          <RuntimeTabs map />
+        </div>
+        <RuntimeDiagram
+          inspect={(term, role, label, jump) =>
+            setLookup({
+              example,
+              term,
+              role,
+              action: (
+                <button
+                  className="runtime-jump"
+                  onClick={() => {
+                    setLookup(null)
+                    jump()
+                  }}
+                >
+                  {label}
+                  <ArrowRight size={16} />
+                </button>
+              ),
+            })
+          }
+        />
+        {lookup && <Glossary lookup={lookup} close={() => setLookup(null)} />}
+      </section>
+    )
   const topic = topics.find((group) =>
     group.examples.some((item) => item.id === example),
   )
@@ -489,6 +553,7 @@ export function NodeRuntime(): ReactElement {
         <button onClick={() => setLookup({ example })}>
           <BookOpen size={17} /> Glossary
         </button>
+        <RuntimeTabs map={false} />
       </div>
       <div className="runtime-layout">
         <aside>

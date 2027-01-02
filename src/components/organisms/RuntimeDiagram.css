@@ -1,0 +1,338 @@
+.runtime-diagram {
+  margin-top: 1rem;
+  container-type: inline-size;
+}
+.map-toolbar,
+.map-cases,
+.map-player,
+.map-toolbar button,
+.map-progress,
+.map-note,
+.map-key,
+.map-key span,
+.map-path,
+.map-path span,
+.map-station strong {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.map-toolbar,
+.map-note {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.map-toolbar button,
+.map-toolbar select {
+  height: 2.55rem;
+  border: 1px solid #49495c;
+  border-radius: 0.6rem;
+  padding: 0 0.68rem;
+  background: var(--surface);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  justify-content: center;
+}
+.map-cases select {
+  width: 15rem;
+  color: #e0ceff;
+  background: #2b253a;
+  border-color: #63537c;
+}
+.map-toolbar button:hover:enabled,
+.map-toolbar select:hover {
+  border-color: var(--violet);
+}
+.map-toolbar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.map-player .map-play {
+  width: 6.2rem;
+  color: #0d3226;
+  background: var(--runtime-mint);
+  border-color: transparent;
+}
+.map-player .map-play:hover:enabled {
+  background: #abf6da;
+  border-color: transparent;
+}
+.map-progress {
+  margin: 0.6rem 0;
+  color: #cfccdd;
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+.map-progress button {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #d8c5ff;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid #534765;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+}
+.map-progress button[aria-pressed='true'] {
+  border-color: var(--runtime-mint);
+  background: #18352f;
+  color: var(--runtime-mint);
+}
+.map-owners {
+  font-size: 0.93rem;
+  color: #cfcedd;
+  margin: 1rem 0;
+  line-height: 1.55;
+}
+.map-progress input {
+  min-width: 0;
+  flex: 1;
+  accent-color: var(--runtime-mint);
+  cursor: pointer;
+}
+.map-progress span {
+  width: 3.6rem;
+  text-align: right;
+}
+.map-canvas {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(22rem, 43cqw, 27rem);
+  border: 1px solid #39394a;
+  border-radius: 1rem;
+  background: radial-gradient(#292936 0.8px, transparent 0.9px) center / 16px
+    16px #12121b;
+}
+.map-canvas > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: var(--runtime-mint);
+}
+.map-wire {
+  fill: none;
+  stroke: #303042;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.map-route {
+  stroke: #8970b9;
+  stroke-width: 1.75;
+}
+.map-current {
+  stroke: var(--runtime-mint);
+  stroke-width: 2.6;
+}
+.map-pulse {
+  stroke: white;
+  stroke-width: 2.6;
+  stroke-dasharray: 4 21;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map-canvas[data-playing='true'] .map-pulse {
+    animation: map-travel 1s linear infinite;
+  }
+}
+@keyframes map-travel {
+  to {
+    stroke-dashoffset: -50;
+  }
+}
+/* Match the 160 × 78 endpoints inside each 200 × 120 SVG cell. */
+.map-station {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
+  line-height: 1.2;
+  color: #b5b4c8;
+  background: #1c1c28;
+  border: 1px solid #39394b;
+  border-radius: 0.75rem;
+  font-size: clamp(0.8rem, 1.6cqw, 1rem);
+}
+.map-station strong {
+  font-weight: 650;
+}
+.map-station span {
+  font-size: 0.84em;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  max-width: 96%;
+}
+.map-station[data-used='true'] {
+  background: #2a233e;
+  border-color: #8166ad;
+  color: #decaff;
+}
+.map-station[data-live='true'] span {
+  color: #efe8ff;
+}
+.map-station[data-current='true'] {
+  border-color: var(--runtime-mint);
+  background: #18352f;
+  color: var(--runtime-mint);
+}
+.map-station[aria-current='step'] {
+  background: var(--runtime-mint);
+  color: #0b3025;
+  box-shadow: 0 0 24px #64e5c32e;
+}
+.map-station[aria-current='step'] span {
+  color: inherit;
+}
+.map-station i {
+  position: absolute;
+  top: -0.55rem;
+  left: -0.48rem;
+  display: grid;
+  place-items: center;
+  width: 1.28rem;
+  height: 1.28rem;
+  font:
+    700 0.76rem 'DM Sans',
+    sans-serif;
+  border-radius: 50%;
+  background: var(--runtime-mint);
+  color: #0b3025;
+  box-shadow: 0 0 0 2px #12121b;
+}
+.map-station:hover {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.map-key {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.3rem;
+  margin: 0.75rem 0;
+  font-size: 0.8rem;
+  color: #bebdce;
+}
+.map-key span::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--runtime-mint);
+}
+.map-key span:nth-child(2)::before {
+  background: var(--violet);
+}
+.map-key span:last-child::before {
+  background: #77778c;
+}
+.map-caption {
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border-radius: 0.85rem;
+  border: 1px solid var(--line);
+}
+.map-caption h2 {
+  font:
+    750 1.24rem Manrope,
+    sans-serif;
+  margin: 0.3rem 0;
+}
+.map-caption p {
+  color: #cfcedd;
+  line-height: 1.55;
+}
+.map-path {
+  color: var(--runtime-mint);
+  font-size: 0.85rem;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+.map-note {
+  margin: 1rem 0;
+  align-items: start;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.map-note code {
+  color: #d4baff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.map-note code span {
+  display: block;
+}
+.map-note code [aria-current] {
+  color: var(--runtime-mint);
+  background: #203934;
+}
+@container (max-width:44rem) {
+  .map-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .map-cases select,
+  .map-player .map-play {
+    flex: 1;
+    min-width: 0;
+  }
+  .map-toolbar button,
+  .map-toolbar select {
+    padding: 0 0.55rem;
+    font-size: 0.86rem;
+  }
+  .map-station strong {
+    flex-direction: column;
+    gap: 0.18rem;
+  }
+  .map-canvas {
+    height: 26rem;
+  }
+}
+@container (max-width:32rem) {
+  .map-toolbar button,
+  .map-toolbar select {
+    padding: 0 0.42rem;
+    gap: 0.25rem;
+  }
+  .map-station {
+    font-size: clamp(0.655rem, 3.15cqw, 0.8rem);
+    border-radius: 0.48rem;
+  }
+  .map-station strong svg {
+    display: none;
+  }
+  .map-station span {
+    font-size: 0.95em;
+  }
+  .map-station i {
+    width: 1rem;
+    height: 1rem;
+    left: -0.3rem;
+    top: -0.55rem;
+    font-size: 0.68rem;
+  }
+  .map-key {
+    font-size: 0.69rem;
+    column-gap: 0.55rem;
+  }
+  .map-key span {
+    gap: 0.25rem;
+  }
+  .map-key span::before {
+    width: 0.4rem;
+    height: 0.4rem;
+  }
+  .map-caption {
+    padding: 0.8rem;
+    font-size: 0.93rem;
+  }
+  .map-path,
+  .map-path span {
+    gap: 0.25rem;
+    font-size: 0.76rem;
+  }
+}

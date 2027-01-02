@@ -118,6 +118,10 @@ Add a standard paired topic to `src/content/backend-foundations/index.ts` with t
 
 Open **Runtime** at `#/nodejs-runtime`. Choose a use case and switch examples to compare how Node.js handles the work. Each example has its own link. **Glossary** searches the terms and definitions in `src/content/backend-foundations/runtime-glossary.ts`. Edit the groups, prompts and links in `src/pages/NodeRuntime.tsx`.
 
+Select **Runtime map** at `#/nodejs-runtime/map` to follow a use case across one diagram. The numbered path shows the current step. Toggle **Where it runs** to see which components share the main thread and which work happens elsewhere. Select a component to pause, read its definition or jump to an example that uses it. Edit the simulated steps in `src/components/organisms/runtimeScenarios.ts`. The three query strategies reuse `queryTrace.ts`.
+
+- Switch from **Seat lookup** to **File read**. The components should stay in place. The file read should use the thread pool at step 2. Select **JS worker**, then **See it in Worker thread** to jump to the worker example.
+- Play **Callback order**, pause and scrub to the last step. Check that the immediate runs before the timer. Return to **Examples** to check the individual diagrams.
 - In **HTTP requests**, step through the two browsers. Check that B receives the chart before A receives the seat result.
 - In **Network & files**, compare the socket and file paths. Select the thread pool in the file diagram, close the definition and check that the same step is visible.
 - Open `#/nodejs-runtime/memory` directly. Follow a reply from the driver through the microtask queue to the saved call. Check the same diagram at `#/async-lab`.
