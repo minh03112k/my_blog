@@ -2,6 +2,8 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
+  type RefObject,
   type ComponentProps,
   type ReactElement,
 } from 'react'
@@ -13,6 +15,8 @@ import {
   Cpu,
   Globe,
   LayoutList,
+  Maximize,
+  Minimize,
   GitFork,
   Layers,
   Network,
@@ -483,26 +487,71 @@ function RuntimeTabs({ map }: { readonly map: boolean }) {
   )
 }
 
+function subscribeFullscreen(update: () => void) {
+  document.addEventListener('fullscreenchange', update)
+  return () => document.removeEventListener('fullscreenchange', update)
+}
+
+function MapFullscreen({
+  workspace,
+}: {
+  readonly workspace: RefObject<HTMLElement | null>
+}) {
+  const expanded = useSyncExternalStore(
+    subscribeFullscreen,
+    () =>
+      !!workspace.current && document.fullscreenElement === workspace.current,
+  )
+  const [failed, setFailed] = useState(false)
+  async function toggle() {
+    const element = workspace.current
+    if (!element) return
+    try {
+      if (document.fullscreenElement === element)
+        await document.exitFullscreen()
+      else await element.requestFullscreen()
+      setFailed(false)
+    } catch {
+      setFailed(true)
+    }
+  }
+  if (!document.fullscreenEnabled)
+    return <span className="map-fullscreen-note">Window view</span>
+  return (
+    <button
+      className="map-fullscreen"
+      onClick={toggle}
+      aria-label={expanded ? 'Exit fullscreen' : 'Fullscreen'}
+      title={failed ? 'Fullscreen was blocked. Click to try again.' : undefined}
+    >
+      {expanded ? <Minimize size={17} /> : <Maximize size={17} />}
+      <span>
+        {expanded
+          ? 'Exit fullscreen'
+          : failed
+            ? 'Retry fullscreen'
+            : 'Fullscreen'}
+      </span>
+    </button>
+  )
+}
+
 /** Every example has a shareable URL. Switching examples unmounts the previous player. */
 export function NodeRuntime(): ReactElement {
   const { example = topics[0].examples[0].id } = useParams()
   const navigate = useNavigate()
+  const workspace = useRef<HTMLElement>(null)
   const [lookup, setLookup] = useState<(Lookup & { example: string }) | null>(
     null,
   )
   if (lookup && lookup.example !== example) setLookup(null)
   if (example === mapId)
     return (
-      <section className="runtime-guide">
-        <div className="runtime-title map-title">
-          <div>
-            <h1>Node.js runtime</h1>
-            <p>
-              Switch use cases to trace the work. Select a component to inspect
-              it.
-            </p>
-          </div>
+      <section className="runtime-guide map-workspace" ref={workspace}>
+        <div className="map-title">
+          <h1>Node.js runtime</h1>
           <RuntimeTabs map />
+          <MapFullscreen workspace={workspace} />
         </div>
         <RuntimeDiagram
           inspect={(term, role, label, jump) =>

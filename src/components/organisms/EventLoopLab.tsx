@@ -24,71 +24,8 @@ import {
   swappedTrace,
   type LoopFrame,
 } from '../../content/backend-foundations/loop-traces'
+import { RuntimeSource } from './RuntimeSource'
 import './EventLoopLab.css'
-
-function Source({
-  source,
-  line,
-}: {
-  readonly source: string
-  readonly line: number
-}): ReactElement {
-  const listing = useRef<HTMLElement>(null)
-  useLayoutEffect(() => {
-    const box = listing.current
-    const active = box?.querySelector<HTMLElement>('[aria-current]')
-    if (!box || !active) return
-    if (
-      active.offsetTop < box.scrollTop ||
-      active.offsetTop + active.offsetHeight > box.scrollTop + box.clientHeight
-    )
-      box.scrollTop = active.offsetTop - box.clientHeight / 2
-  }, [line])
-  return (
-    <section
-      ref={listing}
-      className="lab-source"
-      aria-label="Example source code"
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users need to scroll the listing before stepping.
-      tabIndex={0}
-    >
-      {source.split('\n').map((text, i) => (
-        <div
-          key={i}
-          aria-current={line === i + 1 ? 'step' : undefined}
-          data-line={i + 1}
-        >
-          <span>
-            {text
-              .split(
-                /('[^']*'|\b(?:const|function|async|await|new|throw|if|return)\b|\b\w+(?=\())/g,
-              )
-              .map((token, j) =>
-                j % 2 === 0 ? (
-                  token
-                ) : (
-                  <span
-                    key={j}
-                    className={
-                      token.startsWith("'")
-                        ? 'text-(--mint)'
-                        : /^(const|function|async|await|new|throw|if|return)$/.test(
-                              token,
-                            )
-                          ? 'text-(--violet)'
-                          : 'text-(--amber)'
-                    }
-                  >
-                    {token}
-                  </span>
-                ),
-              )}
-          </span>
-        </div>
-      ))}
-    </section>
-  )
-}
 
 type Lane = 'stack' | 'host' | 'reactions' | 'ticks' | 'microtasks' | 'check'
 const lanes = [
@@ -222,7 +159,7 @@ function Player({
             <span>{trace.file}</span>
             <span>{frame.line ? 'Line ' + frame.line : 'Between calls'}</span>
           </div>
-          <Source source={trace.source} line={frame.line} />
+          <RuntimeSource source={trace.source} line={frame.line} />
         </div>
         <Runtime frame={frame} file={trace.file} />
       </div>

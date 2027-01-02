@@ -1,0 +1,39 @@
+.lab-source {
+  position: relative;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  overflow: auto;
+  max-height: 20rem;
+  padding: 0.5rem 0;
+  line-height: 1.75;
+}
+.lab-source > div {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  border-left: 3px solid transparent;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding-right: 0.25rem;
+}
+.lab-source > div::before {
+  content: attr(data-line);
+  text-align: right;
+  margin-right: 0.65rem;
+  color: var(--muted);
+  user-select: none;
+}
+.lab-source [aria-current] {
+  background: #223837;
+  border-color: var(--mint);
+}
+.lab-source [aria-current]::before {
+  color: var(--mint);
+}
+
+.lab-source [data-worker] {
+  position: sticky;
+  bottom: 0;
+}
+.lab-source:has([data-worker]) {
+  padding-bottom: 0;
+}

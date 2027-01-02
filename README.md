@@ -118,7 +118,11 @@ Add a standard paired topic to `src/content/backend-foundations/index.ts` with t
 
 Open **Runtime** at `#/nodejs-runtime`. Choose a use case and switch examples to compare how Node.js handles the work. Each example has its own link. **Glossary** searches the terms and definitions in `src/content/backend-foundations/runtime-glossary.ts`. Edit the groups, prompts and links in `src/pages/NodeRuntime.tsx`.
 
-Select **Runtime map** at `#/nodejs-runtime/map` to follow a use case across one diagram. The numbered path shows the current step. Toggle **Where it runs** to see which components share the main thread and which work happens elsewhere. Select a component to pause, read its definition or jump to an example that uses it. Edit the simulated steps in `src/components/organisms/runtimeScenarios.ts`. The three query strategies reuse `queryTrace.ts`.
+Select **Runtime map** at `#/nodejs-runtime/map` for a full-window diagram and numbered JavaScript excerpts. Use **Fullscreen** to hide browser controls where supported. On narrow screens the code sits below the map. Green highlights the main thread, pink the worker. Amber points back to the line that started an operation while it waits or Node processes the result. The examples are simulations.
+
+In **Concurrent requests**, select column 6 to see three requests in flight. A waits on PostgreSQL, B uses the thread pool and C runs on a JS worker. Column 7 shows the file callback on the main thread and the calculation on the worker at the same time. Match the request letters on the diagram to the timeline. Each column is one step, regardless of elapsed time. Thin segments mark completed work.
+
+The numbered path shows the current step. Toggle **Where it runs** to see which components share the main thread and which work happens elsewhere. Select a component to pause, read its definition or jump to an example that uses it. Edit the simulated steps in `src/components/organisms/runtimeScenarios.ts`. The three query strategies reuse `queryTrace.ts`.
 
 - Switch from **Seat lookup** to **File read**. The components should stay in place. The file read should use the thread pool at step 2. Select **JS worker**, then **See it in Worker thread** to jump to the worker example.
 - Play **Callback order**, pause and scrub to the last step. Check that the immediate runs before the timer. Return to **Examples** to check the individual diagrams.
