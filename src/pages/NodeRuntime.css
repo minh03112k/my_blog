@@ -335,48 +335,8 @@ body:has(.runtime-glossary[open]) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.runtime-tabs,
-.runtime-tabs a {
-  display: flex;
-  gap: 0.4rem;
-  align-items: center;
-}
 .runtime-title button {
   margin-left: auto;
-}
-.runtime-tabs {
-  flex: none;
-  padding: 0.22rem;
-  border-radius: 0.7rem;
-  border: 1px solid var(--line);
-  background: #14141d;
-}
-.runtime-tabs a {
-  padding: 0.5rem 0.72rem;
-  font-weight: 600;
-  font-size: 0.88rem;
-  border-radius: 0.5rem;
-  color: var(--muted);
-}
-.runtime-tabs a[aria-current] {
-  color: #e4d7ff;
-  background: #3a3052;
-}
-.runtime-tabs a:hover {
-  color: white;
-}
-@media (max-width: 47rem) {
-  .runtime-tabs {
-    grid-column: 1/-1;
-    grid-row: 3;
-    width: 100%;
-    margin-top: 0.35rem;
-  }
-  .runtime-tabs a {
-    flex: 1;
-    justify-content: center;
-    padding-inline: 0.25rem;
-  }
 }
 .runtime-jump {
   display: inline-flex;

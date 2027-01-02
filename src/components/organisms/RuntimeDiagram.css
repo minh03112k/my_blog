@@ -312,6 +312,11 @@
 .map-new dd {
   color: #cfcedd;
 }
+.map-prediction {
+  margin-top: 0.7rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--line);
+}
 .map-following {
   display: flex;
   align-items: center;
@@ -326,6 +331,10 @@
 }
 .map-following:hover {
   background: #abf6da;
+}
+.map-following + .map-following {
+  background: #18352f;
+  color: var(--runtime-mint);
 }
 .map-path {
   color: var(--runtime-mint);

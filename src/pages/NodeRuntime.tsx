@@ -14,10 +14,8 @@ import {
   Clock3,
   Cpu,
   Globe,
-  LayoutList,
   Maximize,
   Minimize,
-  GitFork,
   Layers,
   Network,
   Search,
@@ -28,6 +26,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { RuntimeTabs } from '../components/molecules/RuntimeTabs'
 import { RuntimePlaybackPaused } from '../components/organisms/RuntimePlayback'
 import { RuntimeDiagram } from '../components/organisms/RuntimeDiagram'
 import { BookingRequests } from '../components/organisms/BookingRequests'
@@ -472,21 +471,6 @@ function Glossary({
 
 const mapId = 'map'
 
-function RuntimeTabs({ map }: { readonly map: boolean }) {
-  return (
-    <nav className="runtime-tabs" aria-label="Runtime views">
-      <Link to="/nodejs-runtime" aria-current={!map ? 'page' : undefined}>
-        <LayoutList size={16} />
-        Examples
-      </Link>
-      <Link to={examplePath(mapId)} aria-current={map ? 'page' : undefined}>
-        <GitFork size={16} />
-        Runtime map
-      </Link>
-    </nav>
-  )
-}
-
 function subscribeFullscreen(update: () => void) {
   document.addEventListener('fullscreenchange', update)
   return () => document.removeEventListener('fullscreenchange', update)
@@ -550,7 +534,7 @@ export function NodeRuntime(): ReactElement {
       <section className="runtime-guide map-workspace" ref={workspace}>
         <div className="map-title">
           <h1>Node.js runtime</h1>
-          <RuntimeTabs map />
+          <RuntimeTabs current="map" />
           <MapFullscreen workspace={workspace} />
         </div>
         <RuntimeDiagram
@@ -602,7 +586,7 @@ export function NodeRuntime(): ReactElement {
         <button onClick={() => setLookup({ example })}>
           <BookOpen size={17} /> Glossary
         </button>
-        <RuntimeTabs map={false} />
+        <RuntimeTabs current="examples" />
       </div>
       <div className="runtime-layout">
         <aside>

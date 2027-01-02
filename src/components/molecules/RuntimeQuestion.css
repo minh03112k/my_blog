@@ -1,0 +1,45 @@
+.runtime-question {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  font-size: 0.9rem;
+  line-height: 1.42;
+}
+.runtime-question legend {
+  font-weight: 650;
+  margin-bottom: 0.5rem;
+}
+.runtime-question button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  text-align: left;
+  padding: 0.42rem 0.7rem;
+  border: 1px solid #49495c;
+  border-radius: 0.55rem;
+  background: var(--bg);
+}
+.runtime-question button svg {
+  flex: none;
+}
+.runtime-question button[aria-disabled='false']:hover {
+  border-color: var(--violet);
+}
+.runtime-question button[aria-disabled='true'] {
+  cursor: default;
+  color: var(--muted);
+}
+.runtime-question button[data-result='right'] {
+  color: var(--runtime-mint);
+  background: #18352f;
+  border-color: var(--runtime-mint);
+}
+.runtime-question button[data-result='wrong'] {
+  color: #ffb4a8;
+  border-color: #b5675c;
+}
+.runtime-question output {
+  display: block;
+  color: #cfcedd;
+}

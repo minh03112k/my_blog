@@ -6,6 +6,7 @@ import {
   useState,
   type ReactElement,
 } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import {
   ArrowRight,
   Braces,
@@ -33,13 +34,15 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import {
-  courseParts,
+  caseGroups,
   runtimeScenarios,
   requestIds,
   stations,
   type RuntimeStep,
   type Station,
 } from './runtimeScenarios'
+import { RuntimeQuestion } from '../molecules/RuntimeQuestion'
+import type { Question } from '../../content/backend-foundations/runtime-path'
 import { RuntimeSource } from './RuntimeSource'
 import './RuntimeDiagram.css'
 
@@ -179,7 +182,7 @@ const parts: Record<Station, Part> = {
     icon: Timer,
     idle: 'Node queue',
     owner: 'Main thread',
-    meaning: 'a queue that Node empties before promise work.',
+    meaning: 'a separate queue for process.nextTick functions.',
     column: 2,
     row: 4,
   },
@@ -414,6 +417,15 @@ function ActivityPanel({
   )
 }
 
+function MapPrediction({ question }: { readonly question: Question }) {
+  const [picked, setPicked] = useState<number>()
+  return (
+    <div className="map-prediction">
+      <RuntimeQuestion question={question} picked={picked} onPick={setPicked} />
+    </div>
+  )
+}
+
 /** The graph stays mounted. One frame drives its paths, station values and narration together. */
 export function RuntimeDiagram({
   inspect,
@@ -427,36 +439,56 @@ export function RuntimeDiagram({
 }): ReactElement {
   const marker = useId()
   const playButton = useRef<HTMLButtonElement>(null)
-  const [index, setIndex] = useState(0)
-  const [position, setPosition] = useState(0)
-  const [playing, setPlaying] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const index = Math.max(
+    0,
+    tracks.findIndex(({ id }) => id === params.get('case')),
+  )
   const [showOwners, setShowOwners] = useState(false)
   const [showAll, setShowAll] = useState(false)
   const [speed, setSpeed] = useState(1)
   const track = tracks[index]
+  const caseId = track?.id ?? ''
+  // The link selects the case. Steps are kept per case because the link changes a moment later.
+  const [steps, setSteps] = useState<Readonly<Record<string, number>>>({})
+  const position = steps[caseId] ?? 0
+  // Opening another case through a link stops playback.
+  const [playingCase, setPlayingCase] = useState<string>()
+  const playing = playingCase === caseId
   const frame = track?.steps[position]
   const reveal = track?.reveals[position]
   const count = track?.steps.length ?? 0
+  const upcoming = track?.steps[position + 1]
   useEffect(() => {
     if (!playing) return
     const id = window.setTimeout(() => {
-      setPosition(position + 1)
-      if (position + 2 === count) setPlaying(false)
+      setSteps((saved) => ({ ...saved, [caseId]: position + 1 }))
+      // Give the reader time to answer a prediction.
+      if (position + 2 === count || upcoming?.question)
+        setPlayingCase(undefined)
     }, 4000 / speed)
     return () => window.clearTimeout(id)
-  }, [playing, position, count, speed])
+  }, [playing, position, count, speed, caseId, upcoming])
 
   if (!track || !frame || !reveal)
     throw new RangeError('Invalid runtime map position')
   const last = position === count - 1
   const following = last ? tracks[index + 1] : undefined
-  function seek(next: number) {
-    setPlaying(false)
-    setPosition(next)
+  const finishedStage =
+    last && following?.stage !== track.stage
+      ? caseGroups.find(({ id }) => id === track.stage && id !== 'extra')
+      : undefined
+  function open(id: string, step: number) {
+    setPlayingCase(undefined)
+    setSteps({ ...steps, [id]: step })
+    if (id !== caseId) setParams({ case: id }, { replace: true })
+  }
+  function seek(step: number) {
+    open(caseId, step)
   }
   function changeCase(next: number) {
-    seek(0)
-    setIndex((next + tracks.length) % tracks.length)
+    const chosen = tracks.at(next % tracks.length)
+    if (chosen) open(chosen.id, 0)
   }
   function continueCourse() {
     changeCase(index + 1)
@@ -465,7 +497,7 @@ export function RuntimeDiagram({
   }
   const target = frame.flow.at(-1)
   const openDefinition = (key: Station) => {
-    setPlaying(false)
+    setPlayingCase(undefined)
     const example = track.route.has(key)
       ? track
       : tracks.find((entry) => entry.route.has(key))
@@ -494,8 +526,7 @@ export function RuntimeDiagram({
             '.',
       active ? 'Go to step ' + (step + 1) : 'See it in ' + example.name,
       () => {
-        setIndex(tracks.indexOf(example))
-        seek(step)
+        open(example.id, step)
       },
     )
   }
@@ -514,12 +545,12 @@ export function RuntimeDiagram({
             value={index}
             onChange={(event) => changeCase(Number(event.currentTarget.value))}
           >
-            {courseParts.map((part) => (
-              <optgroup key={part} label={part}>
+            {caseGroups.map((group) => (
+              <optgroup key={group.id} label={group.title}>
                 {tracks.map(
                   (item, i) =>
-                    item.part === part && (
-                      <option key={item.name} value={i}>
+                    item.stage === group.id && (
+                      <option key={item.id} value={i}>
                         {item.name}
                       </option>
                     ),
@@ -562,8 +593,8 @@ export function RuntimeDiagram({
             className="map-play"
             ref={playButton}
             onClick={() => {
-              if (last) setPosition(0)
-              setPlaying(!playing)
+              if (last) seek(0)
+              setPlayingCase(playing ? undefined : caseId)
             }}
           >
             {playing ? <Pause size={15} /> : <Play size={15} />}
@@ -586,7 +617,11 @@ export function RuntimeDiagram({
         </div>
       </div>
       <div className="map-grid">
-        <div className="map-caption" key={frame.title} aria-live="polite">
+        <div
+          className="map-caption"
+          key={track.id + position}
+          aria-live="polite"
+        >
           <div className="map-path">
             {frame.flow.map((key, i) => (
               <span key={key}>
@@ -606,6 +641,15 @@ export function RuntimeDiagram({
                 </div>
               ))}
             </dl>
+          )}
+          {frame.question && <MapPrediction question={frame.question} />}
+          {finishedStage && (
+            <Link
+              className="map-following"
+              to={'/nodejs-runtime/path?stage=' + finishedStage.id}
+            >
+              Continue the {finishedStage.title} stage <ArrowRight size={15} />
+            </Link>
           )}
           {following && (
             <button className="map-following" onClick={continueCourse}>

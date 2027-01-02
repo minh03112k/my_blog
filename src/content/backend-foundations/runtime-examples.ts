@@ -101,6 +101,56 @@ if (isMainThread) {
   for (let i = 1; i <= workerData.limit; i++) total += i
   parentPort.postMessage(total)
 }`,
+  'block.mjs': `const start = performance.now()
+const elapsed = () => Math.round(performance.now() - start) + ' ms'
+
+setTimeout(() => console.log('timer ran at', elapsed()), 50)
+
+while (performance.now() - start < 200) {
+  // A long calculation keeps the main thread busy.
+}
+console.log('calculation done at', elapsed())`,
+  'offload.mjs': `import { Worker, isMainThread, parentPort }
+  from 'node:worker_threads'
+
+const start = performance.now()
+const elapsed = () => Math.round(performance.now() - start) + ' ms'
+
+if (isMainThread) {
+  const worker = new Worker(new URL(import.meta.url))
+  worker.on('message', () => console.log('worker finished at', elapsed()))
+  setTimeout(() => console.log('timer ran at', elapsed()), 50)
+} else {
+  while (performance.now() - start < 200) {
+    // The same calculation keeps only this thread busy.
+  }
+  parentPort.postMessage('done')
+}`,
+  'slow-writer.mjs': `import { once } from 'node:events'
+import { Writable } from 'node:stream'
+
+const wait = process.argv[2] === 'wait'
+const destination = new Writable({
+  objectMode: true,
+  highWaterMark: 4,
+  write(row, encoding, done) {
+    setTimeout(done, 5)
+  },
+})
+
+let most = 0
+for (let row = 1; row <= 20; row++) {
+  const ready = destination.write({ row })
+  most = Math.max(most, destination.writableLength)
+  if (wait && !ready) await once(destination, 'drain')
+}
+destination.end()
+await once(destination, 'finish')
+console.log(
+  wait ? 'waited for drain' : 'ignored the signal',
+  '· most rows in memory:',
+  most,
+)`,
   'config.mjs': `import { z } from 'zod'
 
 const schema = z.object({

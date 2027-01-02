@@ -1,4 +1,9 @@
 import type { RuntimeTerm } from '../../content/backend-foundations/runtime-glossary'
+import {
+  pathStages,
+  type Question,
+  type StageId,
+} from '../../content/backend-foundations/runtime-path'
 import { listings, queryTrace, type Query, type Strategy } from './queryTrace'
 
 /** The parts of the shared diagram, grouped by zone. Each station has a glossary entry. */
@@ -47,6 +52,8 @@ export type RuntimeStep = SourceLocation & {
   readonly detail: string
   readonly state: State
   readonly requests: Requests
+  /** Asked on this step. A later step shows the answer. */
+  readonly question?: Question
 }
 
 function main(line: number, workerLine?: number): SourceLocation {
@@ -73,6 +80,11 @@ function step(
   requests: Requests = {},
 ): RuntimeStep {
   return { flow, title, detail, state, ...source, requests }
+}
+
+/** Adds a prediction to a step without changing steps that other cases share. */
+function ask(frame: RuntimeStep, question: Question): RuntimeStep {
+  return { ...frame, question }
 }
 
 const database: Activity = ['postgres', 'Checking seat']
@@ -107,13 +119,33 @@ const hello = [
     waitForRequests,
     { A: ['loop', 'Noticed'] },
   ),
-  step(
-    ['loop', 'api'],
-    'Node reads the request',
-    'Node’s HTTP code turns the bytes into two objects for you. req describes the request, and res lets you reply.',
-    { http: 'Waiting', loop: 'Busy', api: 'req and res' },
-    runtime(1),
-    { A: ['api', 'Reading'] },
+  ask(
+    step(
+      ['loop', 'api'],
+      'Node reads the request',
+      'Node’s HTTP code turns the bytes into two objects for you. req describes the request, and res lets you reply.',
+      { http: 'Waiting', loop: 'Busy', api: 'req and res' },
+      runtime(1),
+      { A: ['api', 'Reading'] },
+    ),
+    {
+      prompt: 'Node has req and res ready. What happens next?',
+      answer: 1,
+      choices: [
+        {
+          text: 'The event loop replies with Hello by itself',
+          why: 'The event loop only decides what runs next. The reply comes from your code.',
+        },
+        {
+          text: 'Node calls your onRequest function',
+          why: 'You passed onRequest to createServer, so Node calls it for each request.',
+        },
+        {
+          text: 'Node starts a new thread for this request',
+          why: 'Node runs request handlers on the main thread, one at a time.',
+        },
+      ],
+    },
   ),
   step(
     ['api', 'stack'],
@@ -175,20 +207,41 @@ const send = step(
 
 const query = [
   request,
-  step(
-    ['stack', 'driver', 'api', 'loop', 'socket'],
-    'The driver sends SQL',
-    'The driver sends your SQL to the database over a network connection. It gives lookup() a promise, which stands for the rows that will arrive later.',
+  ask(
+    step(
+      ['stack', 'driver', 'api', 'loop', 'socket'],
+      'The driver sends SQL',
+      'The driver sends your SQL to the database over a network connection. It gives lookup() a promise, which stands for the rows that will arrive later.',
+      {
+        stack: 'lookup()',
+        driver: 'db.query()',
+        api: 'TCP write',
+        socket: 'SQL sent',
+        promise: 'Pending',
+        loop: 'Watch socket',
+      },
+      main(2),
+      { A: ['socket', 'Sending SQL'] },
+    ),
     {
-      stack: 'lookup()',
-      driver: 'db.query()',
-      api: 'TCP write',
-      socket: 'SQL sent',
-      promise: 'Pending',
-      loop: 'Watch socket',
+      prompt:
+        'lookup() is about to await the promise. What will the main thread do while the database works?',
+      answer: 1,
+      choices: [
+        {
+          text: 'Stop until the rows arrive',
+          why: 'Only lookup() pauses. The thread itself is free.',
+        },
+        {
+          text: 'Run other work',
+          why: 'lookup() leaves the call stack, so Node can answer someone else.',
+        },
+        {
+          text: 'Run the SQL',
+          why: 'The database runs the SQL in its own process.',
+        },
+      ],
     },
-    main(2),
-    { A: ['socket', 'Sending SQL'] },
   ),
   step(
     ['stack', 'heap'],
@@ -278,13 +331,38 @@ const query = [
     runtime(2),
     { A: ['driver', 'Decoding'], B: chartSent },
   ),
-  step(
-    ['driver', 'promise', 'jobs'],
-    'A is ready to continue',
-    'The promise now has its rows, so it is fulfilled. V8 puts “resume lookup()” in the microtask queue, a line of work that is ready to run.',
-    { promise: 'Fulfilled', jobs: 'Resume A', heap: 'Saved A', stack: 'Empty' },
-    runtime(2),
-    { A: ['jobs', 'Queued'], B: chartSent },
+  ask(
+    step(
+      ['driver', 'promise', 'jobs'],
+      'A is ready to continue',
+      'The promise now has its rows, so it is fulfilled. V8 puts “resume lookup()” in the microtask queue, a line of work that is ready to run.',
+      {
+        promise: 'Fulfilled',
+        jobs: 'Resume A',
+        heap: 'Saved A',
+        stack: 'Empty',
+      },
+      runtime(2),
+      { A: ['jobs', 'Queued'], B: chartSent },
+    ),
+    {
+      prompt: 'Where will lookup() continue from?',
+      answer: 0,
+      choices: [
+        {
+          text: 'Just after await, with its variables',
+          why: 'V8 saved the variables and the place to continue from.',
+        },
+        {
+          text: 'Its first line',
+          why: 'That would send the query again. An async function continues from where it paused.',
+        },
+        {
+          text: 'The chart() function',
+          why: 'chart() belongs to B and has already returned. Each call keeps its own saved state.',
+        },
+      ],
+    },
   ),
   step(
     ['jobs', 'heap', 'stack'],
@@ -320,17 +398,38 @@ const fileOperations = [
 ]
 
 const readFile = [
-  step(
-    ['stack', 'api', 'loop'],
-    'Request the seating chart',
-    'fs.readFile saves sendMap as a callback. Node submits native file operations to libuv and the caller can return.',
-    { stack: 'getChart()', api: 'fs.readFile', loop: 'Submit read' },
-    main(1),
+  ask(
+    step(
+      ['stack', 'api', 'loop'],
+      'Request the seating chart',
+      'fs.readFile saves sendMap as a callback. Node submits native file operations to libuv and the caller can return.',
+      { stack: 'getChart()', api: 'fs.readFile', loop: 'Submit read' },
+      main(1),
+    ),
+    {
+      prompt:
+        'The function that asked for the file returns. Who reads the file?',
+      answer: 2,
+      choices: [
+        {
+          text: 'The main thread, in the background',
+          why: 'The main thread does one thing at a time. Reading there would hold up everything else.',
+        },
+        {
+          text: 'A JavaScript worker',
+          why: 'Node uses a JavaScript worker only when your code starts one.',
+        },
+        {
+          text: 'A helper thread in the thread pool',
+          why: 'Node hands file reads to the pool, so the main thread stays free.',
+        },
+      ],
+    },
   ),
   ...fileOperations,
   step(
     ['loop', 'api', 'stack'],
-    'sendMap runs in V8',
+    'sendMap runs on the main thread',
     'Node invokes the callback on the original loop thread. The callback receives an error or the file contents.',
     { stack: 'sendMap()', api: 'Callback', pool: 'Available' },
     main(2),
@@ -387,18 +486,39 @@ const queues = [
     },
     main(6),
   ),
-  step(
-    ['stack', 'tick'],
-    'Schedule nextTick last',
-    'Node puts tick in its own queue. The file callback now returns to Node.',
+  ask(
+    step(
+      ['stack', 'tick'],
+      'Schedule nextTick last',
+      'Node puts tick in its own queue. The file callback now returns to Node.',
+      {
+        stack: 'Empty',
+        tick: 'tick',
+        jobs: 'audit',
+        timer: 'Armed',
+        loop: 'Check queued',
+      },
+      main(7),
+    ),
     {
-      stack: 'Empty',
-      tick: 'tick',
-      jobs: 'audit',
-      timer: 'Armed',
-      loop: 'Check queued',
+      prompt:
+        'onRead has returned and four functions are waiting. Which one runs first?',
+      answer: 2,
+      choices: [
+        {
+          text: 'audit, from the promise',
+          why: 'Promise work comes soon, but Node empties the nextTick queue before it.',
+        },
+        {
+          text: 'timeout, because it was scheduled first',
+          why: 'The timer waits for the event loop to reach its timers phase.',
+        },
+        {
+          text: 'tick, from process.nextTick',
+          why: 'Node empties this queue as soon as the callback returns, even though tick was scheduled last.',
+        },
+      ],
     },
-    main(7),
   ),
   step(
     ['tick', 'stack'],
@@ -413,18 +533,38 @@ const queues = [
     },
     main(9),
   ),
-  step(
-    ['jobs', 'stack'],
-    '2. Run audit',
-    'V8 drains the microtask queue. Any microtasks that audit adds would run in this same checkpoint.',
+  ask(
+    step(
+      ['jobs', 'stack'],
+      '2. Run audit',
+      'V8 drains the microtask queue. Any microtasks that audit adds would run in this same checkpoint.',
+      {
+        stack: 'audit()',
+        tick: 'Empty',
+        jobs: 'Empty',
+        timer: 'Armed',
+        loop: 'Check queued',
+      },
+      main(10),
+    ),
     {
-      stack: 'audit()',
-      tick: 'Empty',
-      jobs: 'Empty',
-      timer: 'Armed',
-      loop: 'Check queued',
+      prompt: 'immediate and timeout are left. Which one runs next?',
+      answer: 0,
+      choices: [
+        {
+          text: 'immediate',
+          why: 'The loop is in its poll phase, and the check phase, which runs immediates, comes next.',
+        },
+        {
+          text: 'timeout',
+          why: 'The loop passes through the check phase before it returns to timers.',
+        },
+        {
+          text: 'Either one, it varies',
+          why: 'That can happen in startup code. Inside a file callback the order is fixed.',
+        },
+      ],
     },
-    main(10),
   ),
   step(
     ['loop', 'stack'],
@@ -453,31 +593,48 @@ const healthCheck = step(
 
 const blocking = [
   step(
-    ['stack', 'promise', 'jobs'],
-    'Schedule the calculation',
-    'The cart is already in memory. Calling then on a fulfilled promise queues the report as a microtask.',
-    { stack: 'request()', promise: 'Fulfilled', jobs: 'report' },
+    request.flow,
+    'A asks for a report',
+    'Node calls report() on the main thread. The report needs a long calculation, and the handler runs it right away.',
+    { http: 'Request A', loop: 'Busy', stack: 'report()' },
     main(1),
-    { A: ['jobs', 'Queued'] },
+    { A: ['stack', 'Handling'] },
   ),
-  step(
-    ['jobs', 'stack'],
-    'The calculation takes 100 ms',
-    'V8 starts the JavaScript calculation on the main thread. Neither a promise nor an async function sends that calculation to another thread.',
+  ask(
+    step(
+      ['stack'],
+      'The calculation takes 100 ms',
+      'The calculation is ordinary JavaScript inside report().',
+      { stack: 'calculate()', loop: 'Busy' },
+      main(2),
+      { A: ['stack', 'Calculating'] },
+    ),
     {
-      stack: 'report()',
-      jobs: 'Empty',
-      loop: 'Busy',
+      prompt:
+        'A health check arrives 20 ms into the calculation. When can its function start?',
+      answer: 0,
+      choices: [
+        {
+          text: 'At 100 ms, when the calculation ends',
+          why: 'Both functions need the main thread, and the calculation keeps it until the end.',
+        },
+        {
+          text: 'At 20 ms, because Node switches between functions',
+          why: 'Node does not interrupt a running function.',
+        },
+        {
+          text: 'At 20 ms, on a thread from the pool',
+          why: 'Request handlers run on the main thread. The pool does native jobs such as file reads.',
+        },
+      ],
     },
-    main(3),
-    { A: ['stack', 'Calculating'] },
   ),
   step(
     ['http', 'socket'],
     'A health check arrives at 20 ms',
-    'The OS receives the request. The event loop cannot call its handler until the calculation returns.',
-    { http: 'Waiting', socket: 'Readable', stack: 'report()', loop: 'Busy' },
-    main(3),
+    'The OS receives the request. The event loop cannot call its handler until the calculation returns. Making report() async would not help, because the calculation would still use the main thread.',
+    { http: 'Waiting', socket: 'Readable', stack: 'calculate()', loop: 'Busy' },
+    main(2),
     { A: ['stack', 'Calculating'], B: ['socket', 'Waiting'] },
   ),
   step(
@@ -485,7 +642,7 @@ const blocking = [
     'The report finishes at 100 ms',
     'The handler sends the report. The health check has been waiting on a different connection for 80 ms.',
     { stack: 'res.end()', socket: 'Write A', http: 'Report sent' },
-    main(4),
+    main(3),
     { A: reportDone, B: ['socket', 'Waiting'] },
   ),
   step(
@@ -493,15 +650,15 @@ const blocking = [
     'The health check starts at 100 ms',
     'The report handler sends its response and returns. The check waited 80 ms before its 10 ms handler could start.',
     { http: 'Checking', stack: 'health()', loop: 'Poll' },
-    main(7),
+    main(6),
     { A: reportDone, B: ['stack', 'Checking'] },
   ),
   step(
     ['stack', 'api', 'socket', 'http'],
     'The reply leaves at 110 ms',
-    'The health check took 90 ms from arrival to response. Switch to Worker thread to see what changes when the CPU work moves.',
+    'The health check took 90 ms from arrival to response. Stage 5 moves this calculation to a worker thread.',
     { http: '90 ms total', socket: 'Write', stack: 'res.end()' },
-    main(8),
+    main(7),
     { A: reportDone, B: healthSent },
   ),
 ]
@@ -519,13 +676,34 @@ const offload = [
     main(1),
     { A: ['worker', 'Starting'] },
   ),
-  step(
-    ['worker'],
-    'The worker starts at 15 ms',
-    'The report needs 100 ms of CPU time. The main thread can now handle other requests in parallel.',
-    { stack: 'Available', worker: 'Calculating', loop: 'Polling' },
-    worker(12),
-    { A: computing },
+  ask(
+    step(
+      ['worker'],
+      'The worker starts at 15 ms',
+      'The worker calculates the report on its own thread. That takes 100 ms of CPU time.',
+      { stack: 'Available', worker: 'Calculating', loop: 'Polling' },
+      worker(12),
+      { A: computing },
+    ),
+    {
+      prompt:
+        'The health check arrives at 20 ms again. When does its function start this time?',
+      answer: 1,
+      choices: [
+        {
+          text: 'After the report, at about 115 ms',
+          why: 'The calculation is now on the worker’s thread, so it holds up nothing here.',
+        },
+        {
+          text: 'Right away, at 20 ms',
+          why: 'The main thread is free while the worker calculates.',
+        },
+        {
+          text: 'On the worker, after the calculation',
+          why: 'Request handlers stay on the main thread. The worker runs only its own file.',
+        },
+      ],
+    },
   ),
   healthCheck,
   step(
@@ -559,12 +737,33 @@ const stream = [
     { stack: 'export()', buffer: '2 queued' },
     main(3),
   ),
-  step(
-    ['buffer', 'api', 'socket'],
-    'One chunk leaves the buffer',
-    'The connection accepts a chunk. The producer adds two more in turn two, leaving three in flight.',
-    { buffer: '3 queued', socket: 'Sending', stack: 'export()' },
-    main(3),
+  ask(
+    step(
+      ['buffer', 'api', 'socket'],
+      'One chunk leaves the buffer',
+      'The connection accepts a chunk. The producer adds two more in turn two, leaving three in flight.',
+      { buffer: '3 queued', socket: 'Sending', stack: 'export()' },
+      main(3),
+    ),
+    {
+      prompt:
+        'After a few more chunks, write() will return false. What happens to the chunk you just passed in?',
+      answer: 2,
+      choices: [
+        {
+          text: 'It is dropped, so you write it again',
+          why: 'The stream keeps it. Writing it again would send it twice.',
+        },
+        {
+          text: 'The stream closes',
+          why: 'false is a normal signal to slow down.',
+        },
+        {
+          text: 'It is accepted, and you should pause',
+          why: 'The buffer has reached its limit. Wait for drain before you write more.',
+        },
+      ],
+    },
   ),
   step(
     ['buffer', 'stack', 'heap'],
@@ -620,18 +819,39 @@ const timeout = [
     },
     main(7),
   ),
-  step(
-    ['stack', 'heap'],
-    'The caller waits at await',
-    'The request is still in flight. V8 saves the caller and Node can process other work.',
+  ask(
+    step(
+      ['stack', 'heap'],
+      'The caller waits at await',
+      'The request is still in flight. V8 saves the caller and Node can process other work.',
+      {
+        stack: 'Empty',
+        heap: 'Saved call',
+        socket: 'Waiting',
+        timer: 'Armed',
+        promise: 'Pending',
+      },
+      waiting(7),
+    ),
     {
-      stack: 'Empty',
-      heap: 'Saved call',
-      socket: 'Waiting',
-      timer: 'Armed',
-      promise: 'Pending',
+      prompt:
+        'The timer will cancel the request at 300 ms. What will the waiting await do?',
+      answer: 1,
+      choices: [
+        {
+          text: 'Return undefined',
+          why: 'A cancelled fetch rejects its promise. It does not return an empty result.',
+        },
+        {
+          text: 'Throw, so catch runs',
+          why: 'The promise rejects, and await turns a rejection into a thrown error.',
+        },
+        {
+          text: 'Keep waiting for the service',
+          why: 'The signal tells fetch to stop waiting, even if the service is still working.',
+        },
+      ],
     },
-    waiting(7),
   ),
   step(
     ['timer', 'loop', 'stack'],
@@ -782,13 +1002,73 @@ function queryActivity(frame: QueryFrame, query: Query): Activity | undefined {
   return ['promise', 'Fulfilled']
 }
 
+/** Asked when the first function pauses. Seat takes 80 ms and Price takes 30 ms. */
+const queryQuestions: Record<Strategy, Question> = {
+  Sequential: {
+    prompt: 'Seat takes 80 ms and Price takes 30 ms. When will both be ready?',
+    answer: 2,
+    choices: [
+      {
+        text: 'At 80 ms',
+        why: 'Price has not started yet. Its line runs only after Seat is ready.',
+      },
+      {
+        text: 'At 30 ms',
+        why: 'load() is paused on Seat, so nothing can finish before 80 ms.',
+      },
+      {
+        text: 'At 110 ms',
+        why: 'The second query starts after the first one ends, so the times add up.',
+      },
+    ],
+  },
+  'Promise.all': {
+    prompt: 'Seat takes 80 ms and Price takes 30 ms. When will both be ready?',
+    answer: 0,
+    choices: [
+      {
+        text: 'At 80 ms',
+        why: 'Both queries are already running, so the slower one decides.',
+      },
+      {
+        text: 'At 110 ms',
+        why: 'The times add up only when one query waits for the other to end.',
+      },
+      {
+        text: 'At 30 ms',
+        why: 'Promise.all waits for every result, so Price alone is not enough.',
+      },
+    ],
+  },
+  'Two functions': {
+    prompt:
+      'Seat takes 80 ms and Price takes 30 ms. Which result will show first?',
+    answer: 1,
+    choices: [
+      {
+        text: 'Seat, because its function was called first',
+        why: 'Each function continues when its own query is ready, whatever the call order.',
+      },
+      {
+        text: 'Price, at 30 ms',
+        why: 'loadPrice() waits only for its own query.',
+      },
+      {
+        text: 'Both together, at 80 ms',
+        why: 'That is how Promise.all behaves. Here the two functions are independent.',
+      },
+    ],
+  },
+}
+
 function queries(strategy: Strategy): RuntimeStep[] {
   const { frames } = queryTrace(strategy, false)
+  const firstPause = frames.find((frame) => frame.motion === 'save')
   return frames.map((frame) => {
     const running = Object.values(frame.states).filter(
       (state) => state === 'Running',
     ).length
-    return step(
+    const snapshot = step(
       queryPath(frame),
       frame.time + ' ms · ' + frame.title,
       frame.detail,
@@ -811,6 +1091,9 @@ function queries(strategy: Strategy): RuntimeStep[] {
         B: queryActivity(frame, queryLabels.B),
       },
     )
+    return frame === firstPause
+      ? ask(snapshot, queryQuestions[strategy])
+      : snapshot
   })
 }
 
@@ -880,20 +1163,41 @@ const overlapping = [
     main(11),
     { A: database, B: reading, C: ['worker', 'Starting'] },
   ),
-  step(
-    ['worker'],
-    'Three requests in flight',
-    'The database, a native file worker and a JS worker can make progress in parallel. The main thread waits for completions. Actual CPU parallelism depends on available cores.',
+  ask(
+    step(
+      ['worker'],
+      'Three requests in flight',
+      'The database, a native file worker and a JS worker can make progress in parallel. The main thread waits for completions. Actual CPU parallelism depends on available cores.',
+      {
+        ...seatPending,
+        pool: 'Reading',
+        files: 'map.svg',
+        worker: 'Calculating',
+        loop: 'Polling',
+        stack: 'Empty',
+      },
+      worker(15),
+      { A: database, B: reading, C: computing },
+    ),
     {
-      ...seatPending,
-      pool: 'Reading',
-      files: 'map.svg',
-      worker: 'Calculating',
-      loop: 'Polling',
-      stack: 'Empty',
+      prompt:
+        'The file read is about to finish. Which thread will run B’s callback?',
+      answer: 0,
+      choices: [
+        {
+          text: 'The main thread',
+          why: 'Your callbacks run where the event loop runs. The pool only did the reading.',
+        },
+        {
+          text: 'The pool thread that read the file',
+          why: 'Pool threads run native code. They hand the result back to the event loop.',
+        },
+        {
+          text: 'The JavaScript worker',
+          why: 'That worker runs only its own file, for request C.',
+        },
+      ],
     },
-    worker(15),
-    { A: database, B: reading, C: computing },
   ),
   step(
     ['files', 'pool', 'loop', 'api', 'stack'],
@@ -989,27 +1293,44 @@ const overlapping = [
   ),
 ]
 
-// SAFETY: listings is a fixed object literal keyed by Strategy. Object.keys loses the literal keys.
-const strategies = Object.keys(listings) as Strategy[]
-
-/** Sections of the use case menu, in reading order. */
-export const courseParts = [
-  'Basics',
-  'Waiting and blocking',
-  'Going deeper',
+/** Groups of the use case menu. The stages come from the learning path. */
+export const caseGroups = [
+  ...pathStages,
+  { id: 'extra', title: 'More cases' },
 ] as const
 
-/** Use cases in reading order. Each one can rely on the parts that earlier cases introduced. */
-export const runtimeScenarios: readonly {
+type Scenario = {
+  /** Used in links, so keep it stable when the name changes. */
+  readonly id: string
   readonly name: string
-  readonly part: (typeof courseParts)[number]
+  readonly stage: StageId | 'extra'
   readonly code: readonly string[]
   readonly lanes?: Readonly<Partial<Record<RequestId, string>>>
   readonly steps: readonly RuntimeStep[]
-}[] = [
+}
+
+/** The three query strategies share the existing lab clock. */
+function queryCase(
+  strategy: Strategy,
+  id: string,
+  stage: Scenario['stage'],
+): Scenario {
+  return {
+    id,
+    stage,
+    name: 'Queries · ' + strategy,
+    code: listings[strategy],
+    lanes: queryLabels,
+    steps: queries(strategy),
+  }
+}
+
+/** Use cases in learning order. Each one can rely on the parts that earlier cases introduced. */
+export const runtimeScenarios: readonly Scenario[] = [
   {
+    id: 'first-request',
+    stage: 'event-loop',
     name: 'First request',
-    part: 'Basics',
     lanes: { A: 'Hello' },
     steps: hello,
     code: [
@@ -1021,8 +1342,39 @@ export const runtimeScenarios: readonly {
     ],
   },
   {
+    id: 'file-read',
+    stage: 'event-loop',
+    name: 'File read',
+    steps: readFile,
+    code: [
+      "fs.readFile('map.svg', sendMap)",
+      'function sendMap(err, data) {',
+      '  if (err) throw err',
+      '  res.end(data)',
+      '}',
+    ],
+  },
+  {
+    id: 'cpu-blocking',
+    stage: 'event-loop',
+    name: 'CPU on main thread',
+    steps: blocking,
+    lanes: { A: 'Report', B: 'Health' },
+    code: [
+      'function report(req, res) {',
+      '  const result = calculate()',
+      '  res.end(result)',
+      '}',
+      'function health(req, res) {',
+      '  checkServices()',
+      "  res.end('OK')",
+      '}',
+    ],
+  },
+  {
+    id: 'seat-lookup',
+    stage: 'promises',
     name: 'Seat lookup',
-    part: 'Basics',
     lanes: { A: 'Seat', B: 'Chart' },
     steps: query,
     code: [
@@ -1037,37 +1389,69 @@ export const runtimeScenarios: readonly {
     ],
   },
   {
-    name: 'File read',
-    part: 'Basics',
-    steps: readFile,
+    id: 'callback-order',
+    stage: 'promises',
+    name: 'Callback order',
+    steps: queues,
     code: [
-      "fs.readFile('map.svg', sendMap)",
-      'function sendMap(err, data) {',
+      "fs.readFile('map.svg', onRead)",
+      'function onRead(err) {',
       '  if (err) throw err',
-      '  res.end(data)',
+      '  setTimeout(timeout, 1)',
+      '  setImmediate(immediate)',
+      '  Promise.resolve().then(audit)',
+      '  process.nextTick(tick)',
       '}',
+      "function tick() { log('tick') }",
+      "function audit() { log('audit') }",
+      "function immediate() { log('immediate') }",
+      "function timeout() { log('timeout') }",
     ],
   },
+  queryCase('Sequential', 'queries-sequential', 'async-await'),
+  queryCase('Promise.all', 'queries-together', 'async-await'),
   {
-    name: 'CPU on main thread',
-    part: 'Waiting and blocking',
-    steps: blocking,
-    lanes: { A: 'Report', B: 'Health' },
+    id: 'fetch-timeout',
+    stage: 'async-await',
+    name: 'Fetch timeout',
+    steps: timeout,
     code: [
-      'cartPromise.then(report)',
-      'function report(cart) {',
-      '  const result = calculate(cart)',
-      '  res.end(result)',
-      '}',
-      'function health(reply) {',
-      '  checkServices()',
-      "  reply.end('OK')",
+      'const controller = new AbortController()',
+      'const timer = setTimeout(() => {',
+      '  controller.abort()',
+      '}, 300)',
+      'const { signal } = controller',
+      'try {',
+      '  await fetch(url, { signal })',
+      '} catch (err) {',
+      '  handleError(err)',
+      '} finally {',
+      '  clearTimeout(timer)',
       '}',
     ],
   },
   {
+    id: 'stream-backpressure',
+    stage: 'streams',
+    name: 'Stream backpressure',
+    steps: stream,
+    code: [
+      'function writeBatch() {',
+      '  for (const chunk of nextBatch()) {',
+      '    if (!output.write(chunk)) {',
+      "      output.once('drain', onDrain)",
+      '      return',
+      '    }',
+      '  }',
+      '}',
+      'function onDrain() { writeBatch() }',
+      'writeBatch()',
+    ],
+  },
+  {
+    id: 'worker-thread',
+    stage: 'worker-threads',
     name: 'Worker thread',
-    part: 'Waiting and blocking',
     steps: offload,
     lanes: { A: 'Report', B: 'Health' },
     code: [
@@ -1076,9 +1460,9 @@ export const runtimeScenarios: readonly {
       'function onMessage(result) {',
       '  res.end(result)',
       '}',
-      'function health(reply) {',
+      'function health(req, res) {',
       '  checkServices()',
-      "  reply.end('OK')",
+      "  res.end('OK')",
       '}',
       '',
       '// report.js · worker thread',
@@ -1086,8 +1470,9 @@ export const runtimeScenarios: readonly {
     ],
   },
   {
+    id: 'concurrent-requests',
+    stage: 'worker-threads',
     name: 'Concurrent requests',
-    part: 'Waiting and blocking',
     lanes: { A: 'Seat', B: 'Chart', C: 'Report' },
     steps: overlapping,
     code: [
@@ -1108,71 +1493,11 @@ export const runtimeScenarios: readonly {
       'parentPort.postMessage(calculate())',
     ],
   },
+  queryCase('Two functions', 'queries-separate', 'extra'),
   {
-    name: 'Callback order',
-    part: 'Going deeper',
-    steps: queues,
-    code: [
-      "fs.readFile('map.svg', onRead)",
-      'function onRead(err) {',
-      '  if (err) throw err',
-      '  setTimeout(timeout, 1)',
-      '  setImmediate(immediate)',
-      '  Promise.resolve().then(audit)',
-      '  process.nextTick(tick)',
-      '}',
-      "function tick() { log('tick') }",
-      "function audit() { log('audit') }",
-      "function immediate() { log('immediate') }",
-      "function timeout() { log('timeout') }",
-    ],
-  },
-  ...strategies.map((strategy) => ({
-    name: 'Queries · ' + strategy,
-    part: 'Going deeper' as const,
-    code: listings[strategy],
-    lanes: queryLabels,
-    steps: queries(strategy),
-  })),
-  {
-    name: 'Stream backpressure',
-    part: 'Going deeper',
-    steps: stream,
-    code: [
-      'function writeBatch() {',
-      '  for (const chunk of nextBatch()) {',
-      '    if (!output.write(chunk)) {',
-      "      output.once('drain', onDrain)",
-      '      return',
-      '    }',
-      '  }',
-      '}',
-      'function onDrain() { writeBatch() }',
-      'writeBatch()',
-    ],
-  },
-  {
-    name: 'Fetch timeout',
-    part: 'Going deeper',
-    steps: timeout,
-    code: [
-      'const controller = new AbortController()',
-      'const timer = setTimeout(() => {',
-      '  controller.abort()',
-      '}, 300)',
-      'const { signal } = controller',
-      'try {',
-      '  await fetch(url, { signal })',
-      '} catch (err) {',
-      '  handleError(err)',
-      '} finally {',
-      '  clearTimeout(timer)',
-      '}',
-    ],
-  },
-  {
+    id: 'listener-cleanup',
+    stage: 'extra',
     name: 'Listener cleanup',
-    part: 'Going deeper',
     steps: listeners,
     code: [
       'function connect(session, socket) {',
