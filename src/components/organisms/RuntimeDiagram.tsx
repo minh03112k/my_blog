@@ -20,6 +20,7 @@ import {
   Globe,
   HardDrive,
   Layers,
+  LayoutGrid,
   ListOrdered,
   MemoryStick,
   Network,
@@ -32,6 +33,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import {
+  courseParts,
   runtimeScenarios,
   requestIds,
   stations,
@@ -41,50 +43,178 @@ import {
 import { RuntimeSource } from './RuntimeSource'
 import './RuntimeDiagram.css'
 
-const labels: Record<Station, readonly [string, LucideIcon, string]> = {
-  heap: ['V8 heap', MemoryStick, 'Objects'],
-  stack: ['Call stack', Layers, 'V8'],
-  promise: ['Promises', Workflow, 'V8'],
-  jobs: ['Microtasks', ListOrdered, 'V8 queue'],
-  driver: ['DB driver', Database, 'pg'],
-  api: ['Node APIs', Braces, 'Bindings'],
-  tick: ['nextTick', Timer, 'Node queue'],
-  timer: ['Timers', Clock3, 'Timeouts'],
-  socket: ['TCP sockets', Cable, 'OS network'],
-  loop: ['Event loop', RefreshCw, 'libuv'],
-  pool: ['Thread pool', Cpu, 'libuv'],
-  files: ['File system', HardDrive, 'OS'],
-  postgres: ['PostgreSQL', Database, 'Database'],
-  http: ['Browser', Globe, 'HTTP client'],
-  worker: ['JS worker', Network, 'Worker thread'],
-  buffer: ['Stream', FileText, 'Write buffer'],
+/** One box on the map. `idle` shows until a step gives the part a value. */
+type Part = {
+  readonly label: string
+  readonly icon: LucideIcon
+  readonly idle: string
+  readonly owner: string
+  /** Shown once, at the first step of the course that uses the part. */
+  readonly meaning: string
+  readonly column: 0 | 1 | 2 | 3
+  readonly row: 0 | 1 | 2 | 3 | 4
 }
 
-const owners: Record<Station, string> = {
-  heap: 'Main V8 isolate',
-  stack: 'Main thread · V8',
-  promise: 'Main V8 isolate',
-  jobs: 'Main thread · V8',
-  driver: 'Main thread',
-  api: 'Main · bindings',
-  tick: 'Main thread',
-  timer: 'Main thread',
-  socket: 'OS kernel',
-  loop: 'Main · libuv',
-  pool: 'Native workers',
-  files: 'OS kernel',
-  postgres: 'External server',
-  http: 'External client',
-  worker: 'Separate V8 isolate',
-  buffer: 'Main thread',
+// Column 0 is outside Node, 1 and 2 are the main thread and 3 holds the helpers.
+const parts: Record<Station, Part> = {
+  http: {
+    label: 'Browser',
+    icon: Globe,
+    idle: 'Client',
+    owner: 'External client',
+    meaning: 'the program that asks your server for something.',
+    column: 0,
+    row: 0,
+  },
+  socket: {
+    label: 'TCP sockets',
+    icon: Cable,
+    idle: 'Connections',
+    owner: 'OS kernel',
+    meaning: 'network connections that carry bytes in and out.',
+    column: 0,
+    row: 1,
+  },
+  postgres: {
+    label: 'PostgreSQL',
+    icon: Database,
+    idle: 'Database',
+    owner: 'External server',
+    meaning: 'a database that runs as a separate program.',
+    column: 0,
+    row: 2,
+  },
+  files: {
+    label: 'File system',
+    icon: HardDrive,
+    idle: 'Files on disk',
+    owner: 'OS kernel',
+    meaning: 'the files your operating system looks after.',
+    column: 0,
+    row: 4,
+  },
+  api: {
+    label: 'Node APIs',
+    icon: Braces,
+    idle: 'Built-in tools',
+    owner: 'Main · bindings',
+    meaning: 'built-in tools such as http and fs that your code calls.',
+    column: 1,
+    row: 0,
+  },
+  loop: {
+    label: 'Event loop',
+    icon: RefreshCw,
+    idle: 'Picks next work',
+    owner: 'Main · libuv',
+    meaning: 'waits until something is ready, then starts the code for it.',
+    column: 1,
+    row: 1,
+  },
+  driver: {
+    label: 'DB driver',
+    icon: Database,
+    idle: 'pg library',
+    owner: 'Main thread',
+    meaning: 'a library that talks to the database for you.',
+    column: 1,
+    row: 2,
+  },
+  timer: {
+    label: 'Timers',
+    icon: Clock3,
+    idle: 'setTimeout',
+    owner: 'Main thread',
+    meaning: 'functions that wait for a delay to pass.',
+    column: 1,
+    row: 3,
+  },
+  buffer: {
+    label: 'Stream',
+    icon: FileText,
+    idle: 'Write buffer',
+    owner: 'Main thread',
+    meaning: 'sends data in chunks and holds the ones still waiting to go.',
+    column: 1,
+    row: 4,
+  },
+  stack: {
+    label: 'Call stack',
+    icon: Layers,
+    idle: 'Running code',
+    owner: 'Main thread · V8',
+    meaning: 'the functions running right now.',
+    column: 2,
+    row: 0,
+  },
+  heap: {
+    label: 'V8 heap',
+    icon: MemoryStick,
+    idle: 'Saved values',
+    owner: 'Main V8 isolate',
+    meaning: 'the memory that keeps your objects and paused functions.',
+    column: 2,
+    row: 1,
+  },
+  promise: {
+    label: 'Promises',
+    icon: Workflow,
+    idle: 'Later results',
+    owner: 'Main V8 isolate',
+    meaning: 'objects that stand for results that will arrive later.',
+    column: 2,
+    row: 2,
+  },
+  jobs: {
+    label: 'Microtasks',
+    icon: ListOrdered,
+    idle: 'Ready to run',
+    owner: 'Main thread · V8',
+    meaning: 'a queue of promise work that runs when the current code ends.',
+    column: 2,
+    row: 3,
+  },
+  tick: {
+    label: 'nextTick',
+    icon: Timer,
+    idle: 'Node queue',
+    owner: 'Main thread',
+    meaning: 'a queue that Node empties before promise work.',
+    column: 2,
+    row: 4,
+  },
+  worker: {
+    label: 'JS worker',
+    icon: Network,
+    idle: 'Worker thread',
+    owner: 'Separate V8 isolate',
+    meaning: 'a second thread that runs JavaScript you give it.',
+    column: 3,
+    row: 0,
+  },
+  pool: {
+    label: 'Thread pool',
+    icon: Cpu,
+    idle: 'Native threads',
+    owner: 'Native workers',
+    meaning: 'helper threads that Node uses for jobs such as file reads.',
+    column: 3,
+    row: 2,
+  },
 }
+
+const zones = [
+  ['Outside Node', 'Other programs and the OS'],
+  ['Node’s main thread', 'Runs your code, one call at a time'],
+  ['Helpers', 'Other threads'],
+] as const
 
 const columns = 4
-const rows = Math.ceil(stations.length / columns)
+const rows = 5
 const cellWidth = 200
-const cellHeight = 120
+const cellHeight = 100
 const halfWidth = 80
-const halfHeight = 39
+const halfHeight = 36
 const grid = {
   gridTemplateColumns: 'repeat(' + columns + ',minmax(0,1fr))',
   gridTemplateRows: 'repeat(' + rows + ',minmax(0,1fr))',
@@ -96,12 +226,12 @@ const cardSize = {
 
 // Route longer wires through the gaps between cards.
 function wire(from: Station, to: Station): string {
-  const source = stations.indexOf(from)
-  const target = stations.indexOf(to)
-  const x = cellWidth / 2 + (source % columns) * cellWidth
-  const y = cellHeight / 2 + Math.floor(source / columns) * cellHeight
-  const u = cellWidth / 2 + (target % columns) * cellWidth
-  const v = cellHeight / 2 + Math.floor(target / columns) * cellHeight
+  const source = parts[from]
+  const target = parts[to]
+  const x = cellWidth / 2 + source.column * cellWidth
+  const y = cellHeight / 2 + source.row * cellHeight
+  const u = cellWidth / 2 + target.column * cellWidth
+  const v = cellHeight / 2 + target.row * cellHeight
   const dx = Math.sign(u - x)
   const dy = Math.sign(v - y)
   if (x === u && Math.abs(v - y) === cellHeight)
@@ -125,18 +255,37 @@ function wires({ flow }: RuntimeStep): string[] {
   return flow.slice(1).map((to, i) => wire(flow[i] ?? flow[0], to))
 }
 
-const tracks = runtimeScenarios.map((scenario) => {
-  const route = new Set(scenario.steps.flatMap((step) => step.flow))
-  const lines = new Set(scenario.steps.flatMap(wires))
-  return {
-    ...scenario,
-    code: scenario.code.join('\n'),
-    route,
-    lines: [...lines],
-  }
-})
-// Prefer the shortest dedicated example when the selected case skips a component.
-const byLength = [...tracks].sort((a, b) => a.steps.length - b.steps.length)
+/** Every part that a step uses, including those that only hold a value or a request. */
+function present({ flow, state, requests }: RuntimeStep): Set<Station> {
+  return new Set(
+    stations.filter(
+      (key) =>
+        flow.includes(key) ||
+        state[key] !== undefined ||
+        requestIds.some((id) => requests[id]?.[0] === key),
+    ),
+  )
+}
+
+const introduced = new Set<Station>()
+const tracks = runtimeScenarios.map((scenario) => ({
+  ...scenario,
+  code: scenario.code.join('\n'),
+  route: new Set(scenario.steps.flatMap((step) => step.flow)),
+  lines: [...new Set(scenario.steps.flatMap(wires))],
+  // Each step adds its parts to those already on the map. `fresh` are new to the whole course.
+  reveals: scenario.steps.map((step, i) => {
+    const shown = scenario.steps.slice(0, i + 1)
+    const fresh = [...present(step)].filter((key) => !introduced.has(key))
+    for (const key of fresh) introduced.add(key)
+    return {
+      parts: new Set(shown.flatMap((entry) => [...present(entry)])),
+      lines: [...new Set(shown.flatMap(wires))],
+      fresh,
+    }
+  }),
+}))
+
 const allLines = [...new Set(tracks.flatMap((track) => track.lines))]
 
 function SourcePanel({
@@ -201,13 +350,13 @@ function ActivityPanel({
         <h2>Component changes</h2>
         {changed.map((key) => (
           <span key={key}>
-            <strong>{labels[key][0]}</strong>{' '}
+            <strong>{parts[key].label}</strong>{' '}
             {previous?.state[key] && (
               <>
                 {previous.state[key]} <ArrowRight size={12} />
               </>
             )}
-            {frame.state[key] ?? labels[key][2]}
+            {frame.state[key] ?? parts[key].idle}
           </span>
         ))}
         {!changed.length && <span>State unchanged</span>}
@@ -277,13 +426,16 @@ export function RuntimeDiagram({
   ) => void
 }): ReactElement {
   const marker = useId()
+  const playButton = useRef<HTMLButtonElement>(null)
   const [index, setIndex] = useState(0)
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [showOwners, setShowOwners] = useState(false)
+  const [showAll, setShowAll] = useState(false)
   const [speed, setSpeed] = useState(1)
   const track = tracks[index]
   const frame = track?.steps[position]
+  const reveal = track?.reveals[position]
   const count = track?.steps.length ?? 0
   useEffect(() => {
     if (!playing) return
@@ -294,8 +446,10 @@ export function RuntimeDiagram({
     return () => window.clearTimeout(id)
   }, [playing, position, count, speed])
 
-  if (!track || !frame) throw new RangeError('Invalid runtime map position')
+  if (!track || !frame || !reveal)
+    throw new RangeError('Invalid runtime map position')
   const last = position === count - 1
+  const following = last ? tracks[index + 1] : undefined
   function seek(next: number) {
     setPlaying(false)
     setPosition(next)
@@ -304,12 +458,17 @@ export function RuntimeDiagram({
     seek(0)
     setIndex((next + tracks.length) % tracks.length)
   }
+  function continueCourse() {
+    changeCase(index + 1)
+    // The button that had focus disappears with the finished case.
+    playButton.current?.focus()
+  }
   const target = frame.flow.at(-1)
   const openDefinition = (key: Station) => {
     setPlaying(false)
     const example = track.route.has(key)
       ? track
-      : byLength.find((entry) => entry.route.has(key))
+      : tracks.find((entry) => entry.route.has(key))
     if (!example) throw new RangeError('Missing example for ' + key)
     const activity = requestIds
       .filter((id) => frame.requests[id]?.[0] === key)
@@ -353,12 +512,19 @@ export function RuntimeDiagram({
           <select
             aria-label="Use case"
             value={index}
-            onChange={(event) => changeCase(event.currentTarget.selectedIndex)}
+            onChange={(event) => changeCase(Number(event.currentTarget.value))}
           >
-            {tracks.map((item, i) => (
-              <option key={item.name} value={i}>
-                {item.name}
-              </option>
+            {courseParts.map((part) => (
+              <optgroup key={part} label={part}>
+                {tracks.map(
+                  (item, i) =>
+                    item.part === part && (
+                      <option key={item.name} value={i}>
+                        {item.name}
+                      </option>
+                    ),
+                )}
+              </optgroup>
             ))}
           </select>
           <button
@@ -369,13 +535,6 @@ export function RuntimeDiagram({
           </button>
         </div>
         <div className="map-progress">
-          <button
-            aria-pressed={showOwners}
-            onClick={() => setShowOwners(!showOwners)}
-          >
-            <Layers size={15} />
-            Where it runs
-          </button>
           <input
             type="range"
             aria-label="Map step"
@@ -401,6 +560,7 @@ export function RuntimeDiagram({
           </button>
           <button
             className="map-play"
+            ref={playButton}
             onClick={() => {
               if (last) setPosition(0)
               setPlaying(!playing)
@@ -426,115 +586,32 @@ export function RuntimeDiagram({
         </div>
       </div>
       <div className="map-grid">
-        <div className="map-board">
-          <fieldset
-            className="map-canvas"
-            style={grid}
-            data-playing={playing}
-            aria-label="Node.js runtime components"
-          >
-            <svg
-              viewBox={`0 0 ${columns * cellWidth} ${rows * cellHeight}`}
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              <defs>
-                <marker
-                  id={marker}
-                  viewBox="0 0 10 10"
-                  markerWidth="9"
-                  markerHeight="9"
-                  refX="9"
-                  refY="5"
-                  orient="auto"
-                  markerUnits="userSpaceOnUse"
-                >
-                  <path d="M0 0L10 5L0 10Z" fill="currentColor" />
-                </marker>
-              </defs>
-              {allLines.map((d) => (
-                <path key={d} d={d} className="map-wire" />
-              ))}
-              {track.lines.map((d) => (
-                <path key={d} d={d} className="map-wire map-route" />
-              ))}
-              {wires(frame).map((d) => (
-                <g key={d}>
-                  <path
-                    d={d}
-                    className="map-wire map-current"
-                    markerEnd={'url(#' + marker + ')'}
-                  />
-                  <path d={d} className="map-wire map-pulse" />
-                </g>
-              ))}
-            </svg>
-            {stations.map((key) => {
-              const [label, Icon, sub] = labels[key]
-              const order = frame.flow.indexOf(key)
-              const value = frame.state[key]
-              const here = requestIds.filter(
-                (id) => frame.requests[id]?.[0] === key,
-              )
-              return (
-                <button
-                  key={key}
-                  className="map-station"
-                  style={cardSize}
-                  aria-haspopup="dialog"
-                  aria-current={key === target ? 'step' : undefined}
-                  data-used={track.route.has(key)}
-                  data-live={showOwners || value !== undefined}
-                  data-current={order >= 0}
-                  onClick={() => openDefinition(key)}
-                >
-                  <strong>
-                    <Icon size={17} />
-                    {label}
-                  </strong>
-                  <span>{showOwners ? owners[key] : (value ?? sub)}</span>
-                  {here.length > 0 && (
-                    <span className="map-badges">
-                      {here.map((id) => (
-                        <b
-                          key={id}
-                          data-request={id}
-                          aria-label={
-                            'Request ' + id + ' · ' + frame.requests[id]?.[1]
-                          }
-                        >
-                          {id}
-                        </b>
-                      ))}
-                    </span>
-                  )}
-                  {order >= 0 && (
-                    <i aria-label={'Handoff ' + (order + 1)}>{order + 1}</i>
-                  )}
-                </button>
-              )
-            })}
-          </fieldset>
-          <div className="map-key">
-            <span>Current step</span>
-            <span>Used in this case</span>
-            <span>Other components</span>
-            <span>Click a component for details</span>
-          </div>
-        </div>
-        <SourcePanel code={track.code} frame={frame} />
-        <ActivityPanel track={track} position={position} seek={seek} />
         <div className="map-caption" key={frame.title} aria-live="polite">
           <div className="map-path">
             {frame.flow.map((key, i) => (
               <span key={key}>
                 {i > 0 && <ArrowRight size={14} />}
-                {labels[key][0]}
+                {parts[key].label}
               </span>
             ))}
           </div>
           <h2>{frame.title}</h2>
           <p>{frame.detail}</p>
+          {reveal.fresh.length > 0 && (
+            <dl className="map-new">
+              {reveal.fresh.map((key) => (
+                <div key={key}>
+                  <dt>{parts[key].label}</dt>
+                  <dd>{parts[key].meaning}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {following && (
+            <button className="map-following" onClick={continueCourse}>
+              Next case · {following.name} <ArrowRight size={15} />
+            </button>
+          )}
           {showOwners && (
             <p className="map-owners">
               The Node.js process contains the main thread, the libuv pool and
@@ -544,6 +621,139 @@ export function RuntimeDiagram({
             </p>
           )}
         </div>
+        <div className="map-board">
+          <div className="map-stage">
+            <div className="map-zones">
+              {zones.map(([name, note]) => (
+                <div key={name}>
+                  <strong>{name}</strong>
+                  <span>{note}</span>
+                </div>
+              ))}
+            </div>
+            <fieldset
+              className="map-canvas"
+              style={grid}
+              data-playing={playing}
+              aria-label="Node.js runtime components"
+            >
+              <svg
+                viewBox={`0 0 ${columns * cellWidth} ${rows * cellHeight}`}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <defs>
+                  <marker
+                    id={marker}
+                    viewBox="0 0 10 10"
+                    markerWidth="9"
+                    markerHeight="9"
+                    refX="9"
+                    refY="5"
+                    orient="auto"
+                    markerUnits="userSpaceOnUse"
+                  >
+                    <path d="M0 0L10 5L0 10Z" fill="currentColor" />
+                  </marker>
+                </defs>
+                {showAll &&
+                  allLines.map((d) => (
+                    <path key={d} d={d} className="map-wire" />
+                  ))}
+                {(showAll ? track : reveal).lines.map((d) => (
+                  <path key={d} d={d} className="map-wire map-route" />
+                ))}
+                {wires(frame).map((d) => (
+                  <g key={d}>
+                    <path
+                      d={d}
+                      className="map-wire map-current"
+                      markerEnd={'url(#' + marker + ')'}
+                    />
+                    <path d={d} className="map-wire map-pulse" />
+                  </g>
+                ))}
+              </svg>
+              {stations.map((key) => {
+                if (!showAll && !reveal.parts.has(key)) return null
+                const {
+                  label,
+                  icon: Icon,
+                  idle,
+                  owner,
+                  column,
+                  row,
+                } = parts[key]
+                const order = frame.flow.indexOf(key)
+                const value = frame.state[key]
+                const here = requestIds.filter(
+                  (id) => frame.requests[id]?.[0] === key,
+                )
+                return (
+                  <button
+                    key={key}
+                    className="map-station"
+                    style={{
+                      ...cardSize,
+                      gridColumn: column + 1,
+                      gridRow: row + 1,
+                    }}
+                    aria-haspopup="dialog"
+                    aria-current={key === target ? 'step' : undefined}
+                    data-used={track.route.has(key) || reveal.parts.has(key)}
+                    data-live={showOwners || value !== undefined}
+                    data-current={order >= 0}
+                    onClick={() => openDefinition(key)}
+                  >
+                    <strong>
+                      <Icon size={17} />
+                      {label}
+                    </strong>
+                    <span>{showOwners ? owner : (value ?? idle)}</span>
+                    {here.length > 0 && (
+                      <span className="map-badges">
+                        {here.map((id) => (
+                          <b
+                            key={id}
+                            data-request={id}
+                            aria-label={
+                              'Request ' + id + ' · ' + frame.requests[id]?.[1]
+                            }
+                          >
+                            {id}
+                          </b>
+                        ))}
+                      </span>
+                    )}
+                    {order >= 0 && (
+                      <i aria-label={'Handoff ' + (order + 1)}>{order + 1}</i>
+                    )}
+                  </button>
+                )
+              })}
+            </fieldset>
+          </div>
+          <div className="map-key">
+            <span data-key="current">Current step</span>
+            <span data-key="used">
+              {showAll ? 'Used in this case' : 'Seen so far'}
+            </span>
+            {showAll && <span data-key="other">Other components</span>}
+            <button
+              aria-pressed={showOwners}
+              onClick={() => setShowOwners(!showOwners)}
+            >
+              <Layers size={15} />
+              Where it runs
+            </button>
+            <button aria-pressed={showAll} onClick={() => setShowAll(!showAll)}>
+              <LayoutGrid size={15} />
+              Show all parts
+            </button>
+          </div>
+        </div>
+        <SourcePanel code={track.code} frame={frame} />
+        <ActivityPanel track={track} position={position} seek={seek} />
       </div>
     </div>
   )

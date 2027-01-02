@@ -68,17 +68,22 @@
   font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
 }
-.map-toolbar .map-progress button {
+.map-key button {
   display: flex;
   align-items: center;
   gap: 0.35rem;
   color: #d8c5ff;
-  padding: 0.2rem 0.5rem;
+  height: 1.85rem;
+  padding: 0 0.6rem;
   border: 1px solid #534765;
   border-radius: 0.5rem;
   font-size: 0.8rem;
+  font-weight: 600;
 }
-.map-progress button[aria-pressed='true'] {
+.map-key button:hover {
+  border-color: var(--violet);
+}
+.map-key button[aria-pressed='true'] {
   border-color: var(--runtime-mint);
   background: #18352f;
   color: var(--runtime-mint);
@@ -99,6 +104,43 @@
   width: 3.6rem;
   text-align: right;
 }
+.map-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding-top: 3.1rem;
+  border: 1px solid #39394a;
+  border-radius: 1rem;
+  background: #12121b;
+  overflow: hidden;
+}
+/* The columns match the canvas: one outside, two for the main thread, one for helpers. */
+.map-zones {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+}
+.map-zones div {
+  min-width: 0;
+  padding: 0.5rem 0.4rem;
+  text-align: center;
+  line-height: 1.25;
+}
+.map-zones div:nth-child(2) {
+  background: #1b1a29;
+  border-inline: 1px solid #39394a;
+}
+.map-zones strong {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.map-zones span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
 .map-canvas {
   position: relative;
   display: grid;
@@ -106,10 +148,6 @@
   min-width: 0;
   min-height: 0;
   flex: 1;
-  border: 1px solid #39394a;
-  border-radius: 1rem;
-  background: radial-gradient(#292936 0.8px, transparent 0.9px) center / 16px
-    16px #12121b;
 }
 .map-canvas > svg {
   position: absolute;
@@ -149,7 +187,7 @@
     stroke-dashoffset: -50;
   }
 }
-/* Match the 160 × 78 endpoints inside each 200 × 120 SVG cell. */
+/* Match the 160 × 72 endpoints inside each 200 × 100 SVG cell. */
 .map-station {
   position: relative;
   display: flex;
@@ -229,18 +267,15 @@
   border-radius: 50%;
   background: var(--runtime-mint);
 }
-.map-key span:nth-child(2)::before {
+.map-key span[data-key='used']::before {
   background: var(--violet);
 }
-.map-key span:last-child::before {
-  display: none;
-}
-.map-key span:nth-child(3)::before {
+.map-key span[data-key='other']::before {
   background: #77778c;
 }
 .map-caption {
+  min-height: 14rem;
   padding: 0.85rem 1rem;
-  overflow: auto;
   background: var(--surface);
   border-radius: 0.85rem;
   border: 1px solid var(--line);
@@ -256,6 +291,42 @@
   line-height: 1.42;
   font-size: 0.9rem;
 }
+.map-new {
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.86rem;
+  line-height: 1.42;
+}
+.map-new dt,
+.map-new dd {
+  display: inline;
+}
+.map-new dt {
+  font-weight: 650;
+  color: #decaff;
+}
+.map-new dt::after {
+  content: ': ';
+}
+.map-new dd {
+  color: #cfcedd;
+}
+.map-following {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 0.55rem;
+  background: var(--runtime-mint);
+  color: #0d3226;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.map-following:hover {
+  background: #abf6da;
+}
 .map-path {
   color: var(--runtime-mint);
   font-size: 0.85rem;
@@ -268,8 +339,27 @@
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(19rem, 34%, 38rem);
-  grid-template-rows: minmax(24rem, 1fr) clamp(11.25rem, 22dvh, 14rem);
+  grid-template-rows:
+    max-content minmax(11rem, 1fr)
+    clamp(9rem, 18dvh, 12rem);
+  grid-template-areas:
+    'board caption'
+    'board source'
+    'activity source';
   gap: 0.85rem;
+}
+.map-board {
+  grid-area: board;
+}
+.map-caption {
+  grid-area: caption;
+}
+.map-source {
+  grid-area: source;
+}
+.map-activity,
+.map-changes {
+  grid-area: activity;
 }
 .map-board {
   display: flex;
@@ -497,18 +587,9 @@
     grid-column: 1/-1;
     grid-row: 2;
   }
-  .map-toolbar .map-progress button {
-    height: 1.85rem;
-  }
-  .map-key span:last-child {
-    display: none;
-  }
   .map-lanes {
     gap: 0.5rem;
     font-size: 0.79rem;
-  }
-  .map-grid {
-    grid-template-rows: minmax(24rem, 1fr) 12.5rem;
   }
   .map-path,
   .map-path span {
@@ -529,10 +610,11 @@
   .map-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
+    grid-template-areas: 'caption' 'board' 'source' 'activity';
     gap: 0.65rem;
   }
   .map-board {
-    height: 24rem;
+    height: 31rem;
   }
   .map-source {
     height: 16rem;
@@ -547,14 +629,11 @@
     min-width: 5.8rem;
   }
   .map-caption {
-    overflow: visible;
+    min-height: 13rem;
   }
   .map-activity,
   .map-changes {
     padding: 0.7rem 0.65rem;
-  }
-  .map-toolbar .map-progress button {
-    font-size: 0.76rem;
   }
 }
 @container (max-width:44rem) {
@@ -572,9 +651,16 @@
     padding: 0 0.55rem;
     font-size: 0.86rem;
   }
-  .map-station strong {
-    flex-direction: column;
-    gap: 0.18rem;
+  .map-station {
+    gap: 0.1rem;
+    line-height: 1.1;
+  }
+  .map-station strong svg,
+  .map-zones span {
+    display: none;
+  }
+  .map-stage {
+    padding-top: 1.9rem;
   }
   .map-progress {
     grid-row: 3;
@@ -590,8 +676,11 @@
     font-size: clamp(0.66rem, 3.15cqw, 0.8rem);
     border-radius: 0.48rem;
   }
-  .map-station strong svg {
-    display: none;
+  .map-zones div {
+    padding-inline: 0.1rem;
+  }
+  .map-zones strong {
+    font-size: 0.78rem;
   }
   .map-station span {
     font-size: 0.95em;
